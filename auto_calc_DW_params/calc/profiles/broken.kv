@@ -1,0 +1,17 @@
+# Негативный профиль: заведомо нарушенные инварианты (для теста FAIL-пути)
+# idleTimeout >= maxLifeTime и статистика выше лимита → движок обязан выйти с кодом 3
+N=2
+CPU=2
+RAM_GB=8
+
+L_user=380
+P_pg=500
+A_peak=200
+LB_SKEW=2
+
+env_4_url=jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator
+env_4_class=main
+env_4_isMeta=true
+
+IDLE_TIMEOUT_MS=1800000
+MAX_LIFETIME_MS=600000

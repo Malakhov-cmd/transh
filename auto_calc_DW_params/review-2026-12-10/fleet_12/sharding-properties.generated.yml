@@ -1,0 +1,90 @@
+# Сгенерировано dw_calc.sh v1.2 из профиля input — НЕ редактировать вручную
+# Перед сдачей заполнить: dbUser/dbPassword (ENC(...) или secman) в каждом пуле.
+sharding:
+  shardSize:
+    skipLoading: false
+    timeoutInSeconds: 45
+  base:
+    statementTimeoutInMilliseconds: 120000
+  environments:
+    - nId: 4
+      name: meta-db.example.sbrf.ru:5432 (main)
+      dbUrl: jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator
+      dbDriver: org.postgresql.Driver
+      pools:
+        USER_REQUESTS:
+          dbUser: "<роль USER>"
+          dbPassword: "ENC(<заполните>)"
+          maxPoolSize: 90
+          minIdle: 3
+          connectionTimeout: 5000
+          keepAliveTime: 300000
+          idleTimeout: 600000
+          maxLifeTime: 1800000
+          leakDetectionThreshold: 190000
+          initializationFailTimeout: 60000
+        TASK_QUEUE:
+          dbUser: "<роль TASK_QUEUE>"
+          dbPassword: "ENC(<заполните>)"
+          maxPoolSize: 10
+    - nId: 5
+      name: value-db.example.sbrf.ru:5432 (value)
+      dbUrl: jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator
+      dbDriver: org.postgresql.Driver
+      pools:
+        USER_REQUESTS:
+          dbUser: "<роль USER>"
+          dbPassword: "ENC(<заполните>)"
+          maxPoolSize: 90
+          minIdle: 3
+          connectionTimeout: 5000
+          keepAliveTime: 300000
+          idleTimeout: 600000
+          maxLifeTime: 1800000
+          leakDetectionThreshold: 190000
+          initializationFailTimeout: 60000
+        TASK_QUEUE:
+          dbUser: "<роль TASK_QUEUE>"
+          dbPassword: "ENC(<заполните>)"
+          maxPoolSize: 10
+    - nId: 6
+      name: meta-db.example.sbrf.ru:5432 (document)
+      dbUrl: jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator
+      dbDriver: org.postgresql.Driver
+      pools:
+        USER_REQUESTS:
+          dbUser: "<роль USER>"
+          dbPassword: "ENC(<заполните>)"
+          maxPoolSize: 30
+          minIdle: 3
+          connectionTimeout: 5000
+          keepAliveTime: 300000
+          idleTimeout: 600000
+          maxLifeTime: 1800000
+          leakDetectionThreshold: 190000
+          initializationFailTimeout: 60000
+        TASK_QUEUE:
+          dbUser: "<роль TASK_QUEUE>"
+          dbPassword: "ENC(<заполните>)"
+          maxPoolSize: 0
+  shards:
+    - nId: 1
+      name: Шард 1
+      env:
+        TARGET: 4
+        PREVIEW: 5
+    - nId: 2
+      name: Шард 2
+      env:
+        TARGET: 5
+        PREVIEW: 4
+    - nId: 3
+      name: Шард 3
+      isMain: true #Флаг для определения ЦС
+      env:
+        TARGET: 4
+        PREVIEW: 4
+    - nId: 4
+      name: Шард 4
+      env:
+        DOCUMENT: 6

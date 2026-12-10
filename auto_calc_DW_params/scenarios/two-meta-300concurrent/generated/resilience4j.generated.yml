@@ -1,0 +1,7 @@
+# Сгенерировано dw_calc.sh v1.4 из профиля input — НЕ редактировать вручную
+resilience4j:
+  bulkhead:
+    instances:
+      callCommandJson:
+        maxConcurrentCalls: 255
+        maxWaitDuration: 0s

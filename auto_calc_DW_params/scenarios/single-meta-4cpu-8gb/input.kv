@@ -1,0 +1,17 @@
+# Сценарий пользователя: PostgreSQL на отдельной машине.
+N=1
+CPU=4
+RAM_GB=8
+A_peak=20
+LB_SKEW=2
+# Лимиты DBA не предоставлены. Движок подставит L_user=380, P_pg=500.
+# Это технические допущения прогона, НЕ подтвержденные лимиты клиента.
+L_sys=-
+A_HOLD_MAX_MS=0
+# URL и id — пример, заменить фактическими перед применением.
+env_1_url=jdbc:postgresql://meta-db.example:5432/navigator
+env_1_class=main
+env_1_isMeta=true
+shard_1_target_env=1
+shard_1_preview_env=1
+shard_1_isMain=true

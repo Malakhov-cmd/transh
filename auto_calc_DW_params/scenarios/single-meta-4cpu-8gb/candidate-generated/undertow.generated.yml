@@ -1,0 +1,13 @@
+# Сгенерировано dw_calc.sh v1.3 из профиля candidate — НЕ редактировать вручную
+server:
+  undertow:
+    threads:
+      io: 8
+      worker: 128
+    buffer-size: 16384
+    direct-buffers: true
+    max-http-post-size: 52428800
+    options:
+      server:
+        MAX_ENTITY_SIZE: 157286400
+        MULTIPART_MAX_ENTITY_SIZE: 157286400

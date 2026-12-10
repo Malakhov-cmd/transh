@@ -1,0 +1,2 @@
+/Users/malakhov/work/auto_calc_DW_params/calc/dw_calc.sh: line 271: 08: value too great for base (error token is "08")
+/Users/malakhov/work/auto_calc_DW_params/calc/dw_calc.sh: line 275: 08: value too great for base (error token is "08")

@@ -1,0 +1,36 @@
+# Сгенерировано dw_calc.sh v1.4 из профиля input — НЕ редактировать вручную
+# Перед сдачей заполнить: dbUser/dbPassword (ENC(...) или secman) в каждом пуле.
+sharding:
+  shardSize:
+    skipLoading: false
+    timeoutInSeconds: 45
+  base:
+    statementTimeoutInMilliseconds: 120000
+  environments:
+    - nId: 1
+      name: meta-db.example:5432 (main)
+      dbUrl: jdbc:postgresql://meta-db.example:5432/navigator
+      dbDriver: org.postgresql.Driver
+      pools:
+        USER_REQUESTS:
+          dbUser: "<роль USER>"
+          dbPassword: "ENC(<заполните>)"
+          maxPoolSize: 225
+          minIdle: 3
+          connectionTimeout: 5000
+          keepAliveTime: 300000
+          idleTimeout: 600000
+          maxLifeTime: 1800000
+          leakDetectionThreshold: 130000
+          initializationFailTimeout: 60000
+        TASK_QUEUE:
+          dbUser: "<роль TASK_QUEUE>"
+          dbPassword: "ENC(<заполните>)"
+          maxPoolSize: 10
+  shards:
+    - nId: 1
+      name: Шард 1
+      isMain: true #Флаг для определения ЦС
+      env:
+        TARGET: 1
+        PREVIEW: 1

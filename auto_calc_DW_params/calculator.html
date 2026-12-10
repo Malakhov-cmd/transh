@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Weaver — калькулятор параметров</title>
+<style>
+:root{--bg:#f3f6f7;--panel:#fff;--ink:#182e36;--muted:#60747c;--line:#dce5e8;--accent:#087f75;--ok:#207253;--warn:#936015;--fail:#b93838;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit}button,summary,select{cursor:pointer}
+button{padding:9px 14px;border:1px solid var(--line);background:#fff;border-radius:9px;color:var(--ink);font-weight:600}
+button:hover{background:#edf5f4}button:disabled{opacity:.45;cursor:not-allowed}button.primary{background:var(--accent);border-color:var(--accent);color:white}button.primary:hover{background:#06685f}
+:focus-visible{outline:3px solid #53bdb3;outline-offset:3px}
+header{background:#fff;border-bottom:1px solid var(--line)}.header-inner{max-width:1480px;margin:auto;padding:26px 32px 0}.brand{display:flex;gap:14px;align-items:center}.brand-icon{background:#e2f3ef;color:var(--accent);font-weight:800;border-radius:12px;padding:12px;font-size:17px}
+h1{font-size:24px;letter-spacing:-.6px;margin:0}p{margin:8px 0}.subtitle,.muted{color:var(--muted)}.subtitle{margin:3px 0 0}.nav{display:flex;gap:24px;margin-top:20px}.nav button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:12px 0;background:none;color:var(--muted)}.nav button.active{color:var(--accent);border-color:var(--accent)}
+main{max-width:1480px;margin:auto;padding:26px 32px;display:grid;grid-template-columns:380px minmax(0,1fr);gap:24px;align-items:start}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:22px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}h2{font-size:18px;margin:0}h3{font-size:15px;margin:0 0 10px}.step{font-size:11px;letter-spacing:1.3px;color:var(--accent);font-weight:700;margin-bottom:5px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.row button{flex-grow:1}.hint{font-size:12px;color:var(--muted)}
+select,input{border:1px solid #cddadd;border-radius:8px;background:#fff;padding:9px 10px;color:var(--ink);width:100%;min-width:0}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:block;font-size:12px;font-weight:600}.field input,.field select{margin-top:5px;font-size:14px;font-weight:400}.key{color:var(--muted);font:11px var(--mono);margin-left:5px}.field-note{font-size:12px;color:var(--muted);margin:9px 0 16px}
+.segment{display:flex;gap:4px;background:#edf2f3;padding:4px;border-radius:10px;margin:14px 0}.segment button{flex:1;border:0;background:none;padding:7px}.segment button.active{background:white;box-shadow:0 1px 4px #17313b12}
+textarea{width:100%;min-height:400px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:14px;background:#f8fafb;font:12px/1.6 var(--mono);tab-size:2}.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}.tab{font-size:12px;padding:7px 10px;background:#f6f8f9}.tab.active{background:#e3f3ef;border-color:#99cfc4;color:#076e61}.tab-desc{margin-bottom:18px;font-size:13px;color:var(--muted)}
+.status{font-size:12px;padding:5px 10px;border-radius:20px;font-weight:600}.st-ok{background:#e6f4ec;color:var(--ok)}.st-warn{background:#fff3dd;color:var(--warn)}.st-fail{background:#fdeaea;color:var(--fail)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}.metric{background:#f3f7f7;border:1px solid #e8eeee;border-radius:12px;padding:13px}.metric strong{display:block;font-size:24px;font-weight:650}.metric span{font-size:12px;color:var(--muted)}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:14px}.card-head{display:flex;align-items:start;justify-content:space-between;gap:10px}.db-url{font:12px/1.5 var(--mono);color:var(--muted);overflow-wrap:anywhere;margin:4px 0 12px}.card table{width:100%;border-collapse:collapse;font-size:13px}.card td{padding:8px 0;border-bottom:1px solid #eef2f3}.card td:last-child{text-align:right;font-weight:650}.card td:first-child{color:var(--muted)}
+details{margin-top:12px}summary{font-size:13px;font-weight:600;color:var(--ink);padding:7px 0}details p,details li{color:var(--muted);font-size:13px}.check{border-left:3px solid var(--line);padding:8px 12px;margin-top:10px;border-radius:0 7px 7px 0;background:#f8fafb}.check.warn{border-color:#d8a34b;background:#fff9ee}.check.fail{border-color:#d16c6c;background:#fff3f3}.check.ok{border-color:#81b89a}.check-title{font-size:13px;font-weight:600}.check details{margin-top:2px}.check summary{font-size:12px;color:var(--muted);font-weight:400}.check p{overflow-wrap:anywhere}.checks{padding-left:20px}.checks li{font-size:12px;color:var(--muted);margin:6px 0}
+.tip{position:relative;display:inline-flex;vertical-align:middle;margin-left:4px}.tip>button{border:1px solid #bbcdd2;color:var(--muted);border-radius:50%;width:17px;height:17px;padding:0;font-size:11px;line-height:15px;background:#fff}.tip-text{display:none;position:absolute;left:0;top:24px;width:250px;padding:12px;background:#193942;color:white;font-size:12px;font-weight:400;border-radius:9px;box-shadow:0 5px 20px #1233;z-index:10;text-align:left;line-height:1.5}.tip:hover .tip-text,.tip:focus-within .tip-text{display:block}
+pre{overflow:auto;white-space:pre;font:12px/1.6 var(--mono);background:#f7f9fa;border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}pre.out{max-height:640px}code{font-family:var(--mono);font-size:.9em}.err{padding:13px;background:#fff0f0;border:1px solid #edbbbb;border-radius:10px;color:var(--fail);margin-bottom:15px;white-space:pre-wrap;overflow-wrap:anywhere}.empty{padding:38px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.footer{max-width:1480px;margin:0 auto;padding:0 32px 24px;color:var(--muted);font-size:12px}.help-page{max-width:1000px;margin:26px auto;padding:0 24px}.help-page>details{padding:12px 20px;background:#fff;border:1px solid var(--line);border-radius:12px;margin:12px 0}.help-page>details>summary{font-size:15px}.help-page table{width:100%;border-collapse:collapse;font-size:13px}.help-page td,.help-page th{border-bottom:1px solid var(--line);text-align:left;padding:10px}.help-page h3{margin-top:18px}.topology{background:#f6f9f9;border-radius:10px;padding:8px 12px}.topology-list{font-size:12px;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
+@media(max-width:1050px){main{grid-template-columns:330px minmax(0,1fr);padding:20px;gap:16px}.panel{padding:16px}}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);padding:16px}.header-inner{padding:20px 20px 0}h1{font-size:21px}.metrics{gap:6px}.metric{padding:10px}.metric strong{font-size:21px}.tip-text{width:210px;left:-95px}.footer{padding:0 20px 20px}.help-page{padding:0 16px}.panel-head{gap:8px}}
+</style>
+</head>
+<body>
+<header><div class="header-inner"><div class="brand"><div class="brand-icon" aria-hidden="true">DW</div><div><h1>Настройка DataWeaver</h1><p class="subtitle">Пулы соединений, потоки и память под ваш стенд</p></div></div><nav class="nav" aria-label="Разделы"><button id="navCalc" class="active" aria-pressed="true">Калькулятор</button><button id="navHelp" aria-pressed="false">Справка и применение</button></nav></div></header>
+<main id="calculatorPage">
+<section class="panel"><div class="step">01 / ВАШ СТЕНД</div><div class="panel-head"><h2>Исходные параметры</h2></div><label class="field" for="preset">Пример профиля<select id="preset"></select></label>
+<div class="segment" aria-label="Способ ввода"><button id="modeFields" class="active" aria-pressed="true">Понятные поля</button><button id="modeKv" aria-pressed="false">Файл .kv</button></div>
+<div id="fieldsPane"><div class="field-grid"><label class="field" for="field-N">Экземпляров DW<span class="key">N</span><input id="field-N" type="number" min="1" step="1"></label><label class="field" for="field-CPU">Ядер на экземпляр<span class="key">CPU</span><input id="field-CPU" type="number" min="1" step="1"></label><label class="field" for="field-RAM_GB">Память на экземпляр, ГБ<span class="key">RAM_GB</span><select id="field-RAM_GB"><option value="2">2 ГБ</option><option value="4">4 ГБ</option><option value="6">6 ГБ</option><option value="8">8 ГБ</option><option value="12">12 ГБ</option><option value="16">16 ГБ</option><option value="24">24 ГБ</option><option value="32">32 ГБ</option><option value="64">64 ГБ</option></select></label><label class="field" for="field-A_peak">Одновременных запросов<span class="key">A_peak</span><input id="field-A_peak" type="number" min="0" step="1"></label><label class="field" for="field-L_user">Лимит роли пользователей<span class="key">L_user</span><input id="field-L_user" type="number" min="0" step="1"></label><label class="field" for="field-P_pg">Общий бюджет БД<span class="key">P_pg</span><input id="field-P_pg" type="number" min="0" step="1"></label><label class="field" for="field-L_sys">Лимит фоновой роли<span class="key">L_sys</span><input id="field-L_sys" type="text"></label><label class="field" for="field-A_HOLD_MAX_MS">Макс. время запроса, мс<span class="key">A_HOLD_MAX_MS</span><input id="field-A_HOLD_MAX_MS" type="number" min="0" step="1"></label></div><p class="field-note">Запросы — на весь флот. Ядра и память — на один DW. Запас 50% добавится автоматически.</p><p id="defaultsNotice" class="hint"></p><details class="topology"><summary>Базы и связи шардов</summary><p id="topologySummary" class="topology-list"></p><p class="hint">Адреса и связи редактируются в файле .kv. Сверьте их с реестром БД.</p><button id="editTopology">Открыть файл .kv</button></details></div>
+<div id="kvPane" hidden><label class="field" for="profile">Профиль стенда</label><textarea id="profile" spellcheck="false" aria-describedby="kvHint"></textarea><p id="kvHint" class="hint">Одна строка — один параметр. Комментарии начинаются с #. Пароли сюда не добавляйте.</p></div>
+<div class="row"><button class="primary" id="btnCalc">Рассчитать настройки</button></div><div class="row"><button id="btnImport">Загрузить .kv</button><button id="btnExportKv">Сохранить .kv</button><input type="file" id="fileIn" accept=".kv,.txt" hidden></div><p id="profileName" class="hint"></p></section>
+<section class="panel"><div class="step">02 / РЕЗУЛЬТАТ</div><div class="panel-head"><h2>Настройки и замечания</h2><span id="statusChip" class="status" role="status" hidden></span></div><div id="errBox" class="err" role="alert" hidden></div>
+<div class="tabs" id="tabs" aria-label="Результаты расчёта"><button class="tab active" data-tab="report" aria-pressed="true">Обзор</button><button class="tab" data-tab="sharding" aria-pressed="false">Пулы БД</button><button class="tab" data-tab="resilience" aria-pressed="false">Защита от перегрузки</button><button class="tab" data-tab="undertow" aria-pressed="false">HTTP-потоки</button><button class="tab" data-tab="jvm" aria-pressed="false">Память JVM</button></div>
+<p class="tab-desc" id="tabDescription"></p><div id="pane-report" aria-live="polite"></div><pre class="out" id="pane-sharding" hidden></pre><pre class="out" id="pane-resilience" hidden></pre><pre class="out" id="pane-undertow" hidden></pre><pre class="out" id="pane-jvm" hidden></pre>
+<div class="row"><button id="btnDlCurrent">Скачать отчёт</button><button class="primary" id="btnDlAll">Скачать все 5 файлов</button></div><p class="hint">Конфиги — заготовки для применения. Порядок проверки и установки — в справке.</p><button id="btnDlReport" hidden>Скачать отчёт</button><button id="btnDlSharding" hidden>Скачать пулы</button></section></main>
+<section id="helpPage" class="help-page" hidden><div class="step">СПРАВКА</div><h2>От параметров стенда к настройкам</h2><p class="muted">Откройте нужный раздел. Расчёт и введённые значения сохранятся при переключении вкладок.</p>
+<details><summary>Что рассчитывает этот инструмент</summary><p>Калькулятор готовит параметры соединений с PostgreSQL, ограничения параллельных вызовов, потоки Undertow и память JVM для DataWeaver.</p><p>Он проверяет согласованность настроек и бюджет соединений. Достаточность CPU и время ответа подтверждаются нагрузочным тестом.</p><p>Расчёт выполняется локально в браузере. Профиль не отправляется на сервер.</p></details>
+<details><summary>1. Серверы, нагрузка и лимиты — что вводить</summary><table><thead><tr><th>Ключ</th><th>Название</th><th>Как понимать</th></tr></thead><tbody><tr><td><code>N</code></td><td>Экземпляров DW</td><td>Число работающих экземпляров, между которыми распределяются запросы.</td></tr><tr><td><code>CPU</code></td><td>Ядер на экземпляр</td><td>Выделенные приложению CPU/vCPU, не сумма всего флота.</td></tr><tr><td><code>RAM_GB</code></td><td>Память на экземпляр</td><td>Доступная DW оперативная память в ГБ. БД на этой машине требует отдельного расчёта.</td></tr><tr><td><code>A_peak</code></td><td>Одновременных запросов</td><td>Пик на весь флот. Не число пользователей и не запросы в секунду. Пример: 300 на два DW → по 150 без запаса.</td></tr><tr><td><code>L_user</code></td><td>Лимит пользовательской роли</td><td>Сколько соединений разрешено роли USER в PostgreSQL, включая свободные.</td></tr><tr><td><code>P_pg</code></td><td>Общий бюджет БД</td><td>Доступный DW бюджет соединений. Если известен только max_connections, учтите другие приложения и служебный резерв.</td></tr><tr><td><code>L_sys</code></td><td>Лимит фоновой роли</td><td>Лимит TASK_QUEUE. Прочерк означает, что значение нужно уточнить у DBA.</td></tr><tr><td><code>A_HOLD_MAX_MS</code></td><td>Максимальное время запроса</td><td>Измеренное время удержания соединения в миллисекундах. 0 — замера нет; влияет на диагностику утечек.</td></tr></tbody></table><p>Одинаковые лимиты роли и общий бюджет применяются к каждому URL в профиле. Пропущенные параметры получают значения по умолчанию — это не подтверждение фактических лимитов.</p></details>
+<details><summary>2. Формат .kv и простой пример</summary><p>Одна строка — <code>ключ=значение</code>. После # можно написать комментарий. Числа — целые; <code>L_sys=-</code> означает неизвестный лимит. Неизвестные и повторные ключи отклоняются.</p><pre>N=1                 # Один экземпляр DW
+CPU=4               # Ядра на экземпляр
+RAM_GB=8            # Память на экземпляр
+A_peak=20           # Одновременные запросы на весь флот
+L_user=100          # Пример, уточнить у DBA
+P_pg=150            # Пример доступного бюджета DW
+L_sys=-
+env_1_url=jdbc:postgresql://meta-db.example:5432/navigator
+env_1_class=main
+env_1_isMeta=true
+shard_1_target_env=1
+shard_1_preview_env=1
+shard_1_isMain=true</pre></details>
+<details><summary>3. Базы и связи шардов</summary><p><b>Окружение</b> описывает подключение к базе. <b>Шард</b> указывает, какое окружение использовать для TARGET, PREVIEW и DOCUMENT. Число после env_ — локальный идентификатор, на который ссылается шард.</p><pre>env_1_class=main         # Метаданные
+shard_1_target_env=1     # TARGET использует окружение 1
+shard_1_preview_env=1    # PREVIEW использует то же окружение</pre><p>Классы: main — мета, value — данные, document — документы. Отметьте одно мета-окружение isMeta=true. При заданных шардах должен определяться один главный шард isMain.</p><details><summary>Реестр БД и SQL для сверки</summary>  <h3>Маппинг шардов: заполнять по таблицам БД, а не по памяти</h3>
+  <ul>
+    <li><b>Как это работает в приложении:</b> DW читает маппинг <b>только из sharding-properties.yml</b>
+        (секции <code>shards[].env: TARGET/PREVIEW/DOCUMENT → nId</code>) — таблицы БД он не запрашивает.
+        Таблицы — исходный реестр платформы, который YAML обязан отражать; SELECT ниже показывает реестр,
+        а правила переносят его строки в ключи kv.</li>
+  </ul>
+  <table>
+    <tr><th>Таблица</th><th>Что содержит</th></tr>
+    <tr><td><code>tool.tshards</code></td><td>реестр шардов: <code>nshardid</code>, <code>sshardname</code>, <code>stype</code> (meta / files / user_data)</td></tr>
+    <tr><td><code>tool.tshardenv</code></td><td>связка <code>nshardid → nenvid</code></td></tr>
+    <tr><td><code>rm.tenvironment</code></td><td>среды: <code>nenvironmenttypeid</code> (1 = «Среда подготовки данных» = PREVIEW,
+        2 = «Промышленная среда» = TARGET), <code>sdbserver</code>/<code>sdbname</code> — из них собирается dbUrl</td></tr>
+  </table>
+  <ul>
+    <li>Соответствие «строка БД ↔ ключ kv»: для шарда с <code>stype=meta|user_data</code> строка с типом среды 2 даёт
+        <code>shard_&lt;nshardid&gt;_target_env</code>, с типом 1 — <code>shard_&lt;nshardid&gt;_preview_env</code>;
+        значение — то <code>&lt;id&gt;</code> из секции окружений, чей url указывает на <code>sdbserver/sdbname</code> этой строки.</li>
+    <li>Для файлового шарда (<code>stype='files'</code>) связь пишется как <code>shard_&lt;n&gt;_document_env</code> —
+        отдельного типа «документ» в справочнике сред нет.</li>
+    <li><b>Оговорка:</b> если SELECT вернул для одного шарда две среды одного типа — в YAML допустима только одна
+        связь на тип; выберите актуальную (обычно по <code>ispublish/isprimary</code>) и уточните у администратора реестра.</li>
+    <li>Документ-окружение часто физически сидит на инстансе меты (тот же host:port) — это штатно: лимиты агрегируются
+        по URL, а приложение не дублирует запросы при совпадении DataSource (<code>isSameDataSource</code>). После миграции на S3
+        меняется только url документ-окружения.</li>
+  </ul>
+
+  <h3>Сверка перед выпуском — один SELECT на ПРОМ-БД</h3>
+  <pre class="sql">SELECT s.nshardid, s.sshardname, s.stype, e.nid, e.sname,
+       e.nenvironmenttypeid, e.sdbserver, e.sdbname
+FROM tool.tshards s
+JOIN tool.tshardenv se ON se.nshardid = s.nshardid
+JOIN rm.tenvironment e ON e.nid = se.nenvid
+ORDER BY s.nshardid, e.nenvironmenttypeid;</pre>
+  <ul>
+    <li>Каждая строка результата = одна связь «шард–среда». Сверьте её со своей секцией
+        <code>shard_&lt;n&gt;_*_env</code> по правилам выше перед выпуском конфига.</li>
+    <li><b>Если консоль/шлюз отвергает JOIN</b>, снимите те же данные тремя плоскими запросами:
+        <code>SELECT nshardid, sshardname, stype FROM tool.tshards;</code>
+        + <code>SELECT nshardid, nenvid FROM tool.tshardenv;</code>
+        + <code>SELECT nid, sname, nenvironmenttypeid, sdbserver, sdbname FROM rm.tenvironment;</code></li>
+  </ul>
+</details></details>
+<details><summary>4. Как читать отчёт и формулы</summary><p><b>Нужно исправить</b> — блокирующие ошибки. <b>Есть замечания</b> — прочитайте действия в карточках баз и общих настройках. <b>Проверки пройдены</b> — расчёт согласован, но это не результат НТ.</p><p>Для main/value: <code>USER = max(90, ceil(A_peak × 1.5 / N))</code>. Например, 300 одновременных запросов на два DW → по 225 соединений. Document остаётся 30. Ручной class_*_user задаёт точный размер; слишком маленькое значение вызывает ошибку.</p><p>Потолок соединений — максимальное раскрытие пулов всех DW. Оценка с запасом — пиковая одновременность ×1.5 плюс резерв свободных соединений; это не средняя нагрузка и не число уже открытых соединений.</p><p>Равномерное распределение предполагается между N работающими DW. Старый LB_SKEW не применяется. Дополнительные коэффициенты и таймауты меняет Java-команда.</p></details>
+<details><summary>5. Какие файлы получатся и куда их применять</summary><table><tr><th>Файл</th><th>Назначение</th></tr><tr><td>report.md</td><td>Результат расчёта, замечания по каждой базе и общие проверки.</td></tr><tr><td>sharding-properties.generated.yml</td><td>Подключения, размеры пулов, таймауты и связи шардов.</td></tr><tr><td>resilience4j.generated.yml</td><td>Ограничитель параллельных вызовов callCommandJson. Блок для конфигурации приложения.</td></tr><tr><td>undertow.generated.yml</td><td>HTTP-потоки и буферы. Блок server.undertow для application.yml.</td></tr><tr><td>jvm-launch.generated.sh</td><td>Рекомендуемые JAVA_OPTS. Файл задаёт переменную, сам приложение не запускает.</td></tr></table></details>
+<details><summary>6. Проверка и выпуск настроек</summary><ol><li>Уточните ресурсы DW, лимиты ролей и доступный бюджет PostgreSQL; сверяйте адреса и связи шардов.</li><li>Рассчитайте профиль. Устраните ошибки и выполните действия из предупреждений.</li><li>Сохраните .kv и повторите канонический расчёт: <code>bash calc/dw_calc.sh --profile profile.kv --outdir generated/profile</code>.</li><li>Скачайте файлы, заполните учётные данные через принятую схему ENC/SecMan. Объедините YAML-блоки с конфигурацией приложения, не заменяя её целиком.</li><li>Согласуйте отступления, проверьте на НТ и примените настройки по процедуре вашего стенда.</li></ol><p>Код Bash: 0 — расчёт выполнен (возможны замечания); 2 — неверный профиль; 3 — блокирующие проверки. При ошибках настройки доступны для анализа, но не для выпуска. Браузер может запросить разрешение на скачивание нескольких файлов.</p></details></section>
+<footer class="footer">DataWeaver · Локальный калькулятор · Политика расчёта v1.4</footer>
+<script>
+"use strict";
+/* ============================ Пресеты профилей ============================ */
+const PRESET_PROD = `# ============================================================================
+# ПРОФИЛЬ СТЕНДА — заполняет DevOps / админ персонал.
+# Таймауты, резервы и константы потоков считаются автоматически
+# (политика платформы внутри движка, не редактируется отсюда).
+# ============================================================================
+N=6              # инстансов DW за балансировщиком
+CPU=4            # vCPU одного инстанса
+RAM_GB=16        # ОЗУ одного инстанса
+
+L_user=380       # лимит пользовательской роли PG от DBA (единый для всех инстансов)
+P_pg=500         # планировочный общий бюджет сессий на инстанс
+# L_sys=         # лимит роли TASK_QUEUE (фоновые задачи), если выделен
+
+A_peak=156       # максимум одновременных UI-запросов на меташарде (sweep 23.11, понедельник)
+# Запас нагрузки ×1.5 применяется движком автоматически.
+A_HOLD_MAX_MS=180000   # измеренный макс. холд легитимного запроса (getDashBoardData max=179969ms, err=0)
+
+env_4_url=jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator
+env_4_class=main
+env_4_isMeta=true
+env_5_url=jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator
+env_5_class=value
+env_5_isMeta=false
+env_6_url=jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator   # документ физически на инстансе меты
+env_6_class=document
+env_6_isMeta=false
+
+# Маппинг шардов фиксируется в таблицах БД (tool.tshards + tool.tshardenv +
+# rm.tenvironment, тип среды 1=PREVIEW/2=TARGET) — сверяйте перед изменением.
+shard_1_target_env=4
+shard_1_preview_env=5
+shard_2_target_env=5
+shard_2_preview_env=4
+shard_3_target_env=4
+shard_3_preview_env=4
+shard_4_document_env=6
+`;
+const PRESET_BROKEN = `# Негативный пример: нарушенные инварианты → статус FAIL
+N=2
+CPU=2
+RAM_GB=8
+L_user=380
+P_pg=500
+A_peak=200
+LB_SKEW=2
+env_4_url=jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator
+env_4_class=main
+env_4_isMeta=true
+IDLE_TIMEOUT_MS=1800000
+MAX_LIFETIME_MS=600000
+`;
+
+/* ====================== Парсер профиля (как в bash) ======================= */
+const NUMERIC_KEYS = new Set("N CPU RAM_GB L_user P_pg A_peak LB_SKEW A_HOLD_MAX_MS STMT_TIMEOUT_MS STMT_TIMEOUT_CMD_MAX_MS CONN_TIMEOUT_MS IDLE_TIMEOUT_MS MAX_LIFETIME_MS KEEPALIVE_MS INIT_FAIL_MS LEAK_MARGIN_MS SHARD_SIZE_TIMEOUT_S BULKHEAD_BG_RESERVE WORKER_HOT_F WORKER_BH_F MIN_IDLE".split(" "));
+function uintValue(key, value){
+  if (!/^\d+$/.test(value)) throw new Error("ключ '"+key+"' должен быть целым неотрицательным числом, получено: '"+value+"'");
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n > 2147483647) throw new Error("ключ '"+key+"' превышает 2147483647");
+  return n;
+}
+function parseProfile(text){
+  const vars = {}; const keyList = [];
+  for (let raw of text.split(/\r?\n/)){
+    let line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eq = line.indexOf("=");
+    if (eq < 0) throw new Error("Строка без '=': " + raw);
+    let key = line.slice(0, eq).trim();
+    let val = line.slice(eq + 1);
+    const hash = val.indexOf("#");
+    if (hash >= 0) val = val.slice(0, hash);   // срез инлайн-комментария
+    val = val.trim();
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) throw new Error("Недопустимый ключ: '" + key + "'");
+    if (Object.hasOwn(vars,key)) throw new Error("повтор ключа: "+key);
+    if (NUMERIC_KEYS.has(key) || /^class_(main|value|document)_(user|tq)$/.test(key)) val=String(uintValue(key,val));
+    else if (key === "L_sys") { if (val !== "-") val=String(uintValue(key,val)); }
+    else if (/^env_[1-9]\d*_(url|class|isMeta)$/.test(key) || /^shard_[1-9]\d*_(target_env|preview_env|document_env|name|isMain)$/.test(key)) {
+      if (!val) throw new Error("пустое значение: "+key);
+      if (/_(isMeta|isMain)$/.test(key) && !/^(true|false)$/.test(val)) throw new Error(key+": ожидается true или false");
+      if (/_class$/.test(key) && !/^(main|value|document)$/.test(val)) throw new Error(key+": неизвестный класс");
+      if (/^shard_.*_env$/.test(key)) val=String(uintValue(key,val));
+    } else throw new Error("неизвестный ключ: "+key);
+    vars[key] = val; keyList.push(key);
+  }
+  return { vars, keyList };
+}
+
+/* ============================== Формулы =================================== */
+const CLASS_DEFAULT_USER = { main:90, value:90, document:30 };
+const CLASS_DEFAULT_TQ   = { main:10, value:10, document:0 };
+
+const TABLE = { 1:[2,32], 2:[4,64], 4:[8,128], 8:[16,256], 16:[32,256] };
+function tableWorker(cpu){
+  const row = TABLE[cpu];
+  return row ? row[1] : Math.min(32*cpu, 256);
+}
+function jvmPreset(gb){
+  // Нотация как в таблице UNDERTOW_SETUP §2.1 (heap, metaspace, direct)
+  const m = { 2:["1g","256m","128m"], 4:["2560m","256m","256m"], 6:["3840m","512m","512m"], 8:["5g","512m","512m"],
+              12:["7680m","512m","1g"], 16:["10g","512m","1g"], 24:["15g","512m","1g"], 32:["24g","512m","1g"], 64:["31g","512m","2g"] };
+  return m[gb] || null;
+}
+const ceilDiv = (a,b)=>Math.ceil(a/b);
+const reqReserve = x => Math.ceil(x*11/10);
+
+function compute(v){
+  const num = (k,d)=>{
+    if (v[k] === undefined) return d;
+    return uintValue(k, String(v[k]));
+  };
+  const N = num("N",6), CPU = num("CPU",4), RAM_GB = num("RAM_GB",16);
+  if (N < 1) throw new Error("ключ 'N' должен быть >= 1, получено: "+N);
+  if (CPU < 1) throw new Error("ключ 'CPU' должен быть >= 1, получено: "+CPU);
+  const L_user = num("L_user",380), P_pg = num("P_pg",500);
+  const A_peak = num("A_peak",30), LB_SKEW = num("LB_SKEW",2);
+  const STMT = num("STMT_TIMEOUT_MS",120000), STMT_CMD = num("STMT_TIMEOUT_CMD_MAX_MS",STMT);
+  const A_HOLD = num("A_HOLD_MAX_MS",0);
+  const CONN = num("CONN_TIMEOUT_MS",5000), IDLE = num("IDLE_TIMEOUT_MS",600000);
+  const LIFE = num("MAX_LIFETIME_MS",1800000), KEEP = num("KEEPALIVE_MS",300000);
+  const INITF = num("INIT_FAIL_MS",60000), LEAK_M = num("LEAK_MARGIN_MS",10000);
+  const SS_TO = num("SHARD_SIZE_TIMEOUT_S",45);
+  const BG_RES = num("BULKHEAD_BG_RESERVE",30), W_HOTF = num("WORKER_HOT_F",76), W_BHF = num("WORKER_BH_F",46);
+  const MIN_IDLE = num("MIN_IDLE",3);
+  const L_sys_raw = v.L_sys !== undefined ? v.L_sys : "-";
+  // паритет с bash-движком: все числовые ключи — целые неотрицательные
+  for (const [kk, val] of [["N",N],["CPU",CPU],["RAM_GB",RAM_GB],["L_user",L_user],["P_pg",P_pg],
+        ["A_peak",A_peak],["LB_SKEW",LB_SKEW],["A_HOLD_MAX_MS",A_HOLD],["STMT_TIMEOUT_MS",STMT],["STMT_TIMEOUT_CMD_MAX_MS",STMT_CMD],
+        ["CONN_TIMEOUT_MS",CONN],["IDLE_TIMEOUT_MS",IDLE],["MAX_LIFETIME_MS",LIFE],["KEEPALIVE_MS",KEEP],
+        ["INIT_FAIL_MS",INITF],["LEAK_MARGIN_MS",LEAK_M],["SHARD_SIZE_TIMEOUT_S",SS_TO],
+        ["BULKHEAD_BG_RESERVE",BG_RES],["WORKER_HOT_F",W_HOTF],["WORKER_BH_F",W_BHF],["MIN_IDLE",MIN_IDLE]])
+    if (!/^\d+$/.test(String(val))) throw new Error("ключ '"+kk+"' должен быть целым неотрицательным числом, получено: '"+val+"'");
+
+  if (LB_SKEW < 1) throw new Error("LB_SKEW должен быть >= 1");
+  if (CONN < 250) throw new Error("CONN_TIMEOUT_MS должен быть >= 250");
+
+  // A_peak is fleet-wide concurrency, not requests per second.
+  const loadTarget=Math.ceil(A_peak*3/2);
+  const loadPerDw=Math.ceil(A_peak*3/(2*N));
+  if (loadPerDw>2147483647) throw new Error("расчётный USER-пул превышает 2147483647");
+
+  // окружения
+  const envIds = [...new Set(v.keyList.filter(k=>/^env_\d+_url$/.test(k)).map(k=>k.match(/^env_(\d+)_url$/)[1]))].sort((a,b)=>a-b);
+  if (!envIds.length) throw new Error("В профиле нет ни одного окружения (env_<id>_url=...)");
+  const envs = []; let metaCount = 0;
+  for (const id of envIds){
+    const url = v["env_"+id+"_url"];
+    const cls = v["env_"+id+"_class"] || "value";
+    const isMeta = (v["env_"+id+"_isMeta"]||"false") === "true";
+    if (!(cls in CLASS_DEFAULT_USER)) throw new Error("Неизвестный класс окружения '"+cls+"' у env_"+id);
+    const user = num("class_"+cls+"_user", cls==="document" ? CLASS_DEFAULT_USER[cls] : Math.max(CLASS_DEFAULT_USER[cls],loadPerDw));
+    const tq   = num("class_"+cls+"_tq",   CLASS_DEFAULT_TQ[cls]);
+    if (user < 1) throw new Error("USER maxPoolSize должен быть >= 1");
+    if (MIN_IDLE > user) throw new Error("MIN_IDLE превышает USER maxPoolSize");
+    if (isMeta) metaCount++;
+    envs.push({id, url, cls, isMeta, user, tq});
+  }
+  if (metaCount > 1) throw new Error("более одного окружения помечено isMeta=true");
+
+  const shardIds=[...new Set(v.keyList.filter(k=>/^shard_\d+_(target|preview|document)_env$/.test(k)).map(k=>k.split("_")[1]))];
+  let mainCount=0;
+  const metaUrl=envs.find(e=>e.isMeta)?.url;
+  for (const sid of shardIds){
+    const refs=["target","preview","document"].map(prop=>[prop,v["shard_"+sid+"_"+prop+"_env"]]).filter(([,ref])=>ref && ref!=="0");
+    for (const [prop,ref] of refs) if (!envs.some(e=>e.id===ref)) throw new Error("shard_"+sid+"_"+prop+"_env: неизвестное окружение "+ref);
+    const dataRefs=refs.filter(([prop])=>prop!=="document");
+    const override=v["shard_"+sid+"_isMain"];
+    const isMain=override!==undefined ? override==="true" : dataRefs.length>0 && dataRefs.every(([,ref])=>envs.find(e=>e.id===ref).url===metaUrl);
+    if (isMain) mainCount++;
+  }
+  if (shardIds.length && mainCount!==1) throw new Error("ожидается ровно один isMain-шард, найдено "+mainCount);
+
+  // агрегация по физическому инстансу (dbUrl)
+  const byUrl = new Map();
+  for (const e of envs){
+    const g = byUrl.get(e.url) || {user:0, tq:0, hot:0, classes:new Set()};
+    g.user += e.user; g.tq += e.tq;
+    if (e.cls !== "document") g.hot += e.user;
+    g.classes.add(e.cls);
+    byUrl.set(e.url, g);
+  }
+
+  // потоки и лимитер
+  const tableRow = TABLE[CPU];
+  const tableIo  = tableRow ? tableRow[0] : 2*CPU;
+  const tableWr  = tableWorker(CPU);
+  const hotUser  = envs.filter(e=>e.cls!=="document").reduce((s,e)=>s+e.user,0);
+  const allTq    = envs.reduce((s,e)=>s+e.tq,0);
+  const calcLimit=818836295885544;
+  for (const [a,b] of [[envs.reduce((s,e)=>s+e.user+e.tq,0),N],[N,MIN_IDLE]])
+    if (b!==0 && a>Math.floor(calcLimit/b)) throw new Error("расчёт превышает безопасный числовой диапазон");
+  const bulkhead = hotUser + BG_RES;
+  const workerMinHot = hotUser + W_HOTF;
+  const workerMinBh  = bulkhead + W_BHF;
+  const worker = Math.max(tableWr, workerMinHot, workerMinBh);
+  const io = tableIo;
+
+  // JVM
+  const jvm = jvmPreset(RAM_GB);
+  if (!jvm) throw new Error("RAM_GB="+RAM_GB+" отсутствует в таблице §2.1 — пресет согласуется с Java-командой");
+
+  const maxStmt = Math.max(STMT, STMT_CMD);
+  // Фактический предел легитимного холда: конфиг alone недостаточно — базовый таймаут
+  // ставится в сессию только при отличии per-command (BaseCallProcedureService), при
+  // ntimeout=NULL везде сессии живут на серверном default PG.
+  const holdCap = Math.max(maxStmt, A_HOLD);
+  const leak = holdCap + LEAK_M;
+
+  // проверки
+  let checkScope="global";
+  const checks = []; const add = (sev,html)=>checks.push({sev,html,scope:checkScope});
+  if (v.keyList.includes("LB_SKEW")) add("warn","LB_SKEW устарел и не применяется: используется единый запас нагрузки ×1.5");
+  for (const e of envs.filter(e=>e.cls!=="document")) {
+    checkScope=e.url;
+    if(e.user<loadPerDw) add("fail","env_"+e.id+": USER-пул "+e.user+" меньше требуемого "+loadPerDw+" на DW (запас 50%); увеличьте пул или число DW");
+    else add("ok","env_"+e.id+": USER-пул "+e.user+" ≥ потребность "+loadPerDw+" на DW");
+  }
+  checkScope="global";
+  const instanceBlocks = [];
+  for (const [url,g] of byUrl){
+    checkScope=url;
+    const nominalUser = g.user*N, nominalAll = (g.user+g.tq)*N;
+    const statEst = loadTarget + N*MIN_IDLE;
+    const rows = [];
+    if (nominalUser <= L_user) add("ok","USER: номинал "+nominalUser+" ≤ L_user="+L_user);
+    else {
+      const req = reqReserve(nominalUser);
+      add("warn","USER: номинал "+nominalUser+" > L_user="+L_user+" (дефицит "+(nominalUser-L_user)+"). НЕ блокирует — потолок пулов превышает лимит; статистика не гарантирует его соблюдение. Уведомить DBA: rolconnlimit ≥ "+req);
+    }
+    if (statEst <= L_user) add("ok","Статистика: "+statEst+" ≤ L_user="+L_user);
+    else add("fail","Статистика: оценка "+statEst+" > L_user="+L_user+" — риск упереться в rolconnlimit");
+    const requiredAll=loadTarget+g.tq*N;
+    if(requiredAll>P_pg) add("fail","Нагрузка с запасом + TQ: "+requiredAll+" > P_pg="+P_pg+"; увеличение числа DW не устраняет дефицит бюджета БД");
+    if (nominalAll <= P_pg) add("ok","Общий бюджет: "+nominalAll+" ≤ P_pg="+P_pg);
+    else add("warn","Общий бюджет: "+nominalAll+" > P_pg="+P_pg+"; потолок пулов выше планового бюджета. Согласовать доступный DW бюджет с DBA, ориентир с резервом ≥ "+reqReserve(nominalAll));
+    instanceBlocks.push({url, classes:[...g.classes].join(","), nominalUser, perInstUser:g.user, nominalAll, statEst});
+  }
+  checkScope="global";
+  if (L_sys_raw === "-") add("warn","L_sys не задан: подтвердите у DBA лимит роли TASK_QUEUE (номинал TQ флота = "+(allTq*N)+")");
+  else if (!/^\d+$/.test(L_sys_raw)) throw new Error("ключ 'L_sys' должен быть целым неотрицательным числом или отсутствовать, получено: '"+L_sys_raw+"'");
+  else if (allTq*N > Number(L_sys_raw)) add("warn","TQ: номинал "+(allTq*N)+" > L_sys="+L_sys_raw+" — уведомить DBA");
+  else add("ok","TQ: номинал "+(allTq*N)+" ≤ L_sys="+L_sys_raw);
+
+  if (bulkhead >= hotUser) add("ok","bulkhead="+bulkhead+" ≥ Σ_hot(USER)="+hotUser+" (maxWaitDuration=0s → мгновенный 503)");
+  else add("fail","bulkhead="+bulkhead+" < Σ_hot(USER)="+hotUser);
+  add("ok","worker="+worker+" (таблица="+tableWr+", Σ_hot+фон="+workerMinHot+", bulkhead+прочее="+workerMinBh+"); io="+io);
+
+  if (holdCap < leak) add("ok","leakDetectionThreshold="+leak+"ms > max(statement_timeout(max)="+maxStmt+"ms; измеренный холд="+A_HOLD+"ms)");
+  else add("fail","leakDetectionThreshold должен превышать max(statement_timeout(max); измеренный холд)");
+  if (STMT_CMD > STMT) add("warn","есть per-command timeout="+STMT_CMD+"ms > базового "+STMT+"ms — учтён в leakDetection");
+  if (A_HOLD > maxStmt) add("warn","измеренный холд="+A_HOLD+"ms > statement_timeout(max)="+maxStmt+"ms: базовый таймаут де-факто не применяется в сессиях (SET ставится только при отличии per-command, BaseCallProcedureService), фактический предел задаёт серверный default PG; leakDetection поднят от измерения");
+  if (IDLE < LIFE) add("ok","idleTimeout="+IDLE+" < maxLifeTime="+LIFE);
+  else add("fail","idleTimeout должен быть меньше maxLifeTime");
+  if (KEEP < IDLE) add("ok","keepAliveTime="+KEEP+" < idleTimeout="+IDLE);
+  else add("fail","keepAliveTime должен быть меньше idleTimeout");
+  if (SS_TO*1000 < maxStmt) add("ok","shardSize.timeout="+SS_TO+"s < statement_timeout(max)");
+  else add("fail","shardSize.timeout не должен превышать statement_timeout");
+  if (CONN > 15000) add("warn","connectionTimeout="+CONN+"ms велик: fail-fast удерживает worker, рекомендовано ≤ 15s");
+  else add("ok","connectionTimeout="+CONN+"ms — fail-fast");
+
+  return {N,CPU,RAM_GB,L_user,P_pg,A_peak,LB_SKEW,loadTarget,loadPerDw,STMT,STMT_CMD,A_HOLD,CONN,IDLE,LIFE,KEEP,INITF,LEAK_M,SS_TO,
+          MIN_IDLE,envs,byUrl,instanceBlocks,metaCount,hotUser,allTq,bulkhead,worker,workerMinHot,workerMinBh,
+          tableWr,tableIo,io,jvm,maxStmt,holdCap,leak,W_HOTF,W_BHF,L_sys_raw,checks};
+}
+
+/* =========================== Генерация YAML =============================== */
+function yamlName(url){ return url.includes("//") ? url.slice(url.indexOf("//")+2).split("/")[0] : url.split("/")[0]; }   // host:port из jdbc-url
+function emitSharding(m, profileName, vars, keyList){
+  const L = [];
+  L.push("# Сгенерировано calculator.html (твин dw_calc.sh) из профиля "+profileName+" — НЕ редактировать вручную");
+  L.push("# Перед сдачей заполнить: dbUser/dbPassword (ENC(...) или secman) в каждом пуле.");
+  L.push("sharding:");
+  L.push("  shardSize:", "    skipLoading: false", "    timeoutInSeconds: "+m.SS_TO);
+  L.push("  base:", "    statementTimeoutInMilliseconds: "+m.STMT);
+  L.push("  environments:");
+  for (const e of m.envs){
+    L.push("    - nId: "+e.id);
+    L.push("      name: "+yamlName(e.url)+" ("+e.cls+")");
+    L.push("      dbUrl: "+e.url);
+    L.push("      dbDriver: org.postgresql.Driver");
+    L.push("      pools:");
+    L.push("        USER_REQUESTS:");
+    L.push('          dbUser: "<роль USER>"');
+    L.push("          dbPassword: 'ENC(<заполните>)'");
+    L.push("          maxPoolSize: "+e.user);
+    L.push("          minIdle: "+m.MIN_IDLE);
+    L.push("          connectionTimeout: "+m.CONN);
+    L.push("          keepAliveTime: "+m.KEEP);
+    L.push("          idleTimeout: "+m.IDLE);
+    L.push("          maxLifeTime: "+m.LIFE);
+    L.push("          leakDetectionThreshold: "+m.leak);
+    L.push("          initializationFailTimeout: "+m.INITF);
+    L.push("        TASK_QUEUE:");
+    L.push('          dbUser: "<роль TASK_QUEUE>"');
+    L.push("          dbPassword: 'ENC(<заполните>)'");
+    L.push("          maxPoolSize: "+e.tq);
+  }
+  // шарды — сквозная передача; isMain: все окружения шарда указывают на meta-env (кейс ЦС)
+  const shardIds = new Set();
+  for (const k of keyList) if (/^shard_\d+_(target|preview|document)_env$/.test(k)) shardIds.add(+k.match(/^shard_(\d+)_/)[1]);
+  const metaUrl = (m.envs.find(e=>e.isMeta)||{}).url;
+  L.push("  shards:");
+  if (shardIds.size){
+    for (const sid of [...shardIds].sort((a,b)=>a-b)){
+      const t = vars["shard_"+sid+"_target_env"], p = vars["shard_"+sid+"_preview_env"], d = vars["shard_"+sid+"_document_env"];
+      const nm = vars["shard_"+sid+"_name"] || ("Шард "+sid);
+      const override = vars["shard_"+sid+"_isMain"];
+      const maps = [[t,"TARGET"],[p,"PREVIEW"],[d,"DOCUMENT"]].filter(([v])=>v && v!=="0");
+      // document физически живёт на инстансе меты и не делает шард ЦС — автоопределение только по TARGET/PREVIEW
+      const dataMaps = maps.filter(([,k])=>k!=="DOCUMENT");
+      const isMain = (override !== undefined && override !== "") ? override==="true"
+        : (dataMaps.length>0 && dataMaps.every(([v])=>{
+            const e = m.envs.find(x=>String(x.id)===String(v));
+            return e && e.url===metaUrl;
+          }));
+      L.push("    - nId: "+sid);
+      L.push("      name: "+nm);
+      if (isMain) L.push("      isMain: true #Флаг для определения ЦС");
+      L.push("      env:");
+      for (const [v,key] of maps) L.push("        "+key+": "+v);
+    }
+  }
+  return L.join("\n")+"\n";
+}
+function emitResilience(m, profileName){
+  return ["# Сгенерировано calculator.html (твин dw_calc.sh) из профиля "+profileName+" — НЕ редактировать вручную",
+          "resilience4j:", "  bulkhead:", "    instances:", "      callCommandJson:",
+          "        maxConcurrentCalls: "+m.bulkhead, "        maxWaitDuration: 0s"].join("\n")+"\n";
+}
+function emitUndertow(m, profileName){
+  const L = ["# Сгенерировано calculator.html (твин dw_calc.sh) из профиля "+profileName+" — НЕ редактировать вручную"];
+  if (m.worker > m.tableWr){
+    L.push("# Отступление от UNDERTOW_SETUP §1.1 (worker="+m.worker+" > таблицы "+m.tableWr+") —",
+           "# обоснование: DW обслуживает почти весь трафик к БД прикладных приложений;",
+           "# worker = max(Σ_hot("+m.hotUser+")+"+m.W_HOTF+"; bulkhead("+m.bulkhead+")+"+m.W_BHF+"). Требует согласования с Java-командой.");
+  }
+  L.push("server:", "  undertow:", "    threads:", "      io: "+m.io, "      worker: "+m.worker,
+         "    buffer-size: 16384", "    direct-buffers: true", "    max-http-post-size: 52428800",
+         "    options:", "      server:",
+         "        MAX_ENTITY_SIZE: 157286400", "        MULTIPART_MAX_ENTITY_SIZE: 157286400");
+  return L.join("\n")+"\n";
+}
+function emitJvm(m, profileName){
+  const [heap,meta,direct] = m.jvm;
+  return ["#!/bin/sh",
+    "# Сгенерировано calculator.html (твин dw_calc.sh) из профиля "+profileName+" (RAM="+m.RAM_GB+"GB, CPU="+m.CPU+")",
+    "# Строка запуска по UNDERTOW_SETUP §2.1–2.3",
+    'JAVA_OPTS="-Xms'+heap+' -Xmx'+heap+' \\',
+    " -XX:MaxMetaspaceSize="+meta+" \\",
+    " -XX:MaxDirectMemorySize="+direct+" \\",
+    ' -XX:+UseG1GC -XX:+AlwaysPreTouch"',
+    "export JAVA_OPTS",""].join("\n");
+}
+
+/* ============================= Отчёт ====================================== */
+function escapeHtml(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function tip(text){ return '<span class="tip"><button type="button" aria-label="Пояснение" title="'+escapeHtml(text)+'">?</button><span class="tip-text" role="tooltip">'+escapeHtml(text)+'</span></span>'; }
+function checkTitle(c){
+  const t=c.html;
+  if(t.includes("LB_SKEW")) return "Старый коэффициент больше не используется";
+  if(t.includes("USER-пул") && c.sev==="fail") return "Пул не покрывает заданную нагрузку";
+  if(t.startsWith("USER:")) return "Потолок пользовательских соединений выше лимита роли";
+  if(t.startsWith("Статистика:")) return "Оценка нагрузки с запасом превышает лимит роли";
+  if(t.startsWith("Общий бюджет:")) return "Пулы могут превысить общий бюджет базы";
+  if(t.startsWith("Нагрузка с запасом")) return "Бюджета базы недостаточно для нагрузки и фоновых задач";
+  if(t.startsWith("L_sys")) return "Уточните лимит роли фоновых задач у DBA";
+  if(t.startsWith("TQ:")) return "Проверьте лимит фоновых соединений";
+  if(t.includes("измеренный холд=")) return "Запросы выполнялись дольше настроенного SQL-таймаута";
+  if(t.includes("per-command")) return "У отдельных команд увеличено время выполнения";
+  if(t.startsWith("connectionTimeout")) return "Ожидание соединения может надолго занимать поток";
+  return c.sev==="fail" ? "Нужно исправить настройку" : "Настройка требует внимания";
+}
+function renderChecks(checks){
+  const issues=checks.filter(c=>c.sev!=="ok"), passed=checks.filter(c=>c.sev==="ok");
+  let html=issues.map(c=>'<div class="check '+c.sev+'"><div class="check-title">'+(c.sev==="fail"?'Исправить: ':'Проверить: ')+escapeHtml(checkTitle(c))+'</div><details><summary>Числа и рекомендуемое действие</summary><p>'+escapeHtml(c.html)+'</p></details></div>').join('');
+  if(passed.length) html+='<details><summary>Пройдено проверок: '+passed.length+'</summary><ul class="checks">'+passed.map(c=>'<li>'+escapeHtml(c.html)+'</li>').join('')+'</ul></details>';
+  return html;
+}
+function buildReportHtml(m){
+  const failures=m.checks.filter(c=>c.sev==="fail").length,warnings=m.checks.filter(c=>c.sev==="warn").length;
+  let html='<div class="metrics"><div class="metric"><strong>'+m.N+'</strong><span>экземпляров DW</span></div><div class="metric"><strong>'+m.A_peak+'</strong><span>запросов одновременно</span></div><div class="metric"><strong>'+failures+' / '+warnings+'</strong><span>ошибок / замечаний</span></div></div>';
+  for(const b of m.instanceBlocks){
+    const local=m.checks.filter(c=>c.scope===b.url),issues=local.filter(c=>c.sev!=="ok").length;
+    const envs=m.envs.filter(e=>e.url===b.url), labels={main:"метаданные",value:"данные",document:"документы"};
+    html+='<article class="card"><div class="card-head"><h3>База: '+escapeHtml([...new Set(envs.map(e=>labels[e.cls]))].join(' + '))+'</h3><span class="status '+(local.some(c=>c.sev==="fail")?'st-fail':issues?'st-warn':'st-ok')+'">'+(issues?issues+' замеч.':'В пределах лимитов')+'</span></div><p class="db-url">'+escapeHtml(b.url)+'</p>';
+    html+='<table><tr><td>Потолок всех соединений'+tip('Все USER_REQUESTS и TASK_QUEUE этой базы на '+m.N+' экземплярах DW. Это максимум раскрытия пулов, а не текущий расход.')+'</td><td>'+b.nominalAll+' / '+m.P_pg+'</td></tr>';
+    html+='<tr><td>Пользовательские соединения'+tip('Сумма максимумов USER-пулов всех DW / лимит пользовательской роли PostgreSQL.')+'</td><td>'+b.nominalUser+' / '+m.L_user+'</td></tr>';
+    html+='<tr><td>Оценка с запасом'+tip('Не средняя нагрузка. '+m.A_peak+' одновременных запросов × 1,5, округление вверх, плюс '+m.N+' × '+m.MIN_IDLE+' свободных соединений по текущей модели. Итог: '+b.statEst+'.')+'</td><td>'+b.statEst+'</td></tr></table>';
+    html+=renderChecks(local)+'<details><summary>Размеры пулов на один DW</summary><table>'+envs.map(e=>'<tr><td>Окружение '+escapeHtml(e.id)+' · '+labels[e.cls]+'</td><td>'+e.user+' пользовательских / '+e.tq+' фоновых</td></tr>').join('')+'</table><p>Потребность main/value с запасом: ceil('+m.A_peak+' × 1,5 / '+m.N+') = '+m.loadPerDw+'. Автопул не меньше 90. Document рассчитывается отдельно по фиксированному пресету.</p></details></article>';
+  }
+  html+='<article class="card"><h3>Общие настройки DW</h3><p class="hint">На один экземпляр · '+m.CPU+' CPU · '+m.RAM_GB+' ГБ RAM</p><table><tr><td>Одновременные вызовы API'+tip('Bulkhead callCommandJson: ограничивает число принятых параллельных вызовов. Ожидание в ограничителе отключено.')+'</td><td>'+m.bulkhead+'</td></tr><tr><td>Потоки обработки / IO'+tip('Worker обслуживают блокирующие обработчики, IO — сетевые события. Это количество потоков, не требуемое число ядер.')+'</td><td>'+m.worker+' / '+m.io+'</td></tr><tr><td>Память Java heap'+tip('Xms и Xmx одинаковы. Дополнительно нужны Metaspace, Direct memory, стеки потоков и память ОС.')+'</td><td>'+escapeHtml(m.jvm[0])+'</td></tr></table>';
+  html+=renderChecks(m.checks.filter(c=>c.scope==="global"));
+  if(m.worker>m.tableWr) html+='<details><summary>Потоки выше стандартной таблицы — требуется согласование</summary><p>Выбрано '+m.worker+' вместо '+m.tableWr+' потоков, чтобы покрыть рассчитанные пулы и резерв приложения. Формула: max('+m.tableWr+'; '+m.hotUser+' + '+m.W_HOTF+'; '+m.bulkhead+' + '+m.W_BHF+'). Это не подтверждение достаточности CPU.</p></details>';
+  html+='<details><summary>Таймауты и границы расчёта</summary><p>Ожидание соединения: '+m.CONN+' мс. Настроенный SQL-таймаут: '+m.STMT+' мс. Их сумма: '+(m.CONN+m.STMT)+' мс; ориентир таймаута Portal — 120 000 мс.</p><p>SQL-таймаут должен фактически применяться в сессии БД. При отсутствии ограничения эта сумма не является верхней границей времени запроса. Порог диагностики утечек не отменяет запрос.</p><p>Предполагается равномерная нагрузка на '+m.N+' работающих DW. Производительность и отказ узла проверяются на НТ.</p></details></article>';
+  return html;
+}
+function buildReportMarkdown(m){
+  let text='# Расчёт DataWeaver\n\nЭкземпляров: '+m.N+'; CPU: '+m.CPU+'; RAM: '+m.RAM_GB+' ГБ.\nОдновременные запросы на флот: '+m.A_peak+'; запас: 50%; потребность на DW: '+m.loadPerDw+'.\n';
+  for(const b of m.instanceBlocks){
+    text+='\n## База: '+b.url+'\n\n- Потолок всех соединений: '+b.nominalAll+' / '+m.P_pg+'\n- Пользовательские: '+b.nominalUser+' / '+m.L_user+'\n- Оценка с запасом (не средняя): '+b.statEst+'\n';
+    text+=m.checks.filter(c=>c.scope===b.url).map(c=>'- ['+c.sev.toUpperCase()+'] '+c.html+'\n').join('');
+  }
+  text+='\n## Общие настройки DW\n\nBulkhead: '+m.bulkhead+'; worker: '+m.worker+'; IO: '+m.io+'; heap: '+m.jvm[0]+'.\n';
+  text+=m.checks.filter(c=>c.scope==="global").map(c=>'- ['+c.sev.toUpperCase()+'] '+c.html+'\n').join('');
+  if(m.worker>m.tableWr) text+='\nWorker '+m.worker+' выше таблицы '+m.tableWr+': требуется согласование с Java-командой.\n';
+  return text+'\nРасчёт предполагает равномерное распределение нагрузки. Фактическое применение SQL-таймаута и производительность проверяются отдельно.\n';
+}
+
+/* ============================== UI ======================================== */
+let LAST = null, PROFILE_NAME = "profile", PROFILE_VARS = {}, parseKeysCache = [];
+
+const fieldKeys=["N","CPU","RAM_GB","A_peak","L_user","P_pg","L_sys","A_HOLD_MAX_MS"];
+const fieldDefaults={N:6,CPU:4,RAM_GB:16,A_peak:30,L_user:380,P_pg:500,L_sys:"-",A_HOLD_MAX_MS:0};
+let currentTab="report";
+const tabInfo={
+ report:["Замечания сгруппированы по базам. Общие настройки приложения — ниже. Откройте подробности или наведите на ? для пояснения.","Скачать отчёт","report.md"],
+ sharding:["sharding-properties.yml — подключения к БД, пулы, таймауты и связи шардов. Перед применением заполните учётные данные.","Скачать пулы БД","sharding-properties.generated.yml"],
+ resilience:["resilience4j — ограничитель параллельных вызовов callCommandJson. Добавьте блок в конфигурацию приложения.","Скачать ограничитель","resilience4j.generated.yml"],
+ undertow:["Undertow — HTTP-потоки и буферы. Блок server.undertow для application.yml; не заменяет весь файл.","Скачать HTTP-настройки","undertow.generated.yml"],
+ jvm:["JVM — рекомендуемые параметры памяти и сборщика мусора. Скрипт задаёт JAVA_OPTS, но сам приложение не запускает.","Скачать JAVA_OPTS","jvm-launch.generated.sh"]
+};
+function showPage(help){
+ document.getElementById("calculatorPage").hidden=help;document.getElementById("helpPage").hidden=!help;
+ for(const [id,active] of [["navCalc",!help],["navHelp",help]]){document.getElementById(id).classList.toggle("active",active);document.getElementById(id).setAttribute("aria-pressed",String(active));}
+}
+document.getElementById("navCalc").onclick=()=>showPage(false);
+document.getElementById("navHelp").onclick=()=>showPage(true);
+function setMode(kv){
+ document.getElementById("fieldsPane").hidden=kv;document.getElementById("kvPane").hidden=!kv;
+ for(const [id,active] of [["modeFields",!kv],["modeKv",kv]]){document.getElementById(id).classList.toggle("active",active);document.getElementById(id).setAttribute("aria-pressed",String(active));}
+ if(!kv) syncFields();
+}
+document.getElementById("modeFields").onclick=()=>setMode(false);
+document.getElementById("modeKv").onclick=()=>setMode(true);
+document.getElementById("editTopology").onclick=()=>{setMode(true);document.getElementById("profile").focus();};
+function syncFields(){
+ try{
+  const {vars,keyList}=parseProfile(document.getElementById("profile").value);
+  for(const k of fieldKeys) document.getElementById("field-"+k).value=vars[k]===undefined?fieldDefaults[k]:vars[k];
+  document.getElementById("defaultsNotice").textContent=fieldKeys.some(k=>vars[k]===undefined)?"Часть значений взята по умолчанию. Проверьте их перед расчётом, особенно лимиты БД.":"Лимиты БД берутся из профиля. Подтвердите их у DBA.";
+  document.getElementById("topologySummary").textContent=keyList.filter(k=>/^env_\d+_url$/.test(k)).map(k=>"Окружение "+k.split("_")[1]+": "+vars[k]).join("\n");
+ }catch(e){document.getElementById("defaultsNotice").textContent="В файле .kv есть ошибка: "+e.message;}
+}
+for(const key of fieldKeys) document.getElementById("field-"+key).addEventListener("input",()=>{
+ const el=document.getElementById("profile"),value=document.getElementById("field-"+key).value;
+ const pattern=new RegExp("^\\s*"+key+"\\s*=.*$","m");
+ el.value=pattern.test(el.value)?el.value.replace(pattern,key+"="+value):el.value+"\n"+key+"="+value+"\n";
+ invalidateResult();
+});
+function updateTab(){
+ document.getElementById("tabDescription").textContent=tabInfo[currentTab][0];
+ document.getElementById("btnDlCurrent").textContent=tabInfo[currentTab][1];
+}
+
+const selPreset = document.getElementById("preset");
+[["prod","ПРОМ · 6 DW и 3 окружения"],["broken","Пример с ошибками · проверка защиты"]].forEach(([v,t])=>{
+  const o = document.createElement("option"); o.value=v; o.textContent=t; selPreset.appendChild(o);
+});
+selPreset.onchange = ()=>{ PROFILE_NAME=selPreset.value; document.getElementById("profile").value = selPreset.value==="prod"?PRESET_PROD:PRESET_BROKEN; syncFields(); doCalc(); };
+PROFILE_NAME="prod";
+document.getElementById("profile").value = PRESET_PROD;
+
+function download(name, text){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type:"text/plain;charset=utf-8"}));
+  a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+function invalidateResult(){
+  LAST=null;
+  ["sharding","resilience","undertow","jvm"].forEach(k=>document.getElementById("pane-"+k).textContent="");
+  document.getElementById("pane-report").innerHTML='<div class="empty">Параметры изменены. Нажмите «Рассчитать настройки», чтобы обновить результат.</div>';
+  document.getElementById("errBox").hidden=true;
+  document.getElementById("statusChip").hidden=true;
+  ["btnDlReport","btnDlSharding","btnDlAll","btnDlCurrent"].forEach(id=>document.getElementById(id).disabled=true);
+}
+document.getElementById("profile").addEventListener("input",invalidateResult);
+function doCalc(){
+  invalidateResult();
+  const errBox = document.getElementById("errBox");
+  const chip = document.getElementById("statusChip");
+  errBox.hidden = true; errBox.textContent = "";
+  const profileText = document.getElementById("profile").value;
+  document.getElementById("profileName").textContent="Профиль: "+PROFILE_NAME+".kv";
+  try {
+    const parsed = parseProfile(profileText);
+    PROFILE_VARS = parsed.vars; parseKeysCache = parsed.keyList;
+
+    const m = compute({ ...parsed.vars, keyList: parsed.keyList });
+
+    // панели
+    document.getElementById("pane-sharding").textContent  = emitSharding(m, PROFILE_NAME, parsed.vars, parsed.keyList);
+    document.getElementById("pane-resilience").textContent= emitResilience(m, PROFILE_NAME);
+    document.getElementById("pane-undertow").textContent  = emitUndertow(m, PROFILE_NAME);
+    document.getElementById("pane-jvm").textContent       = emitJvm(m, PROFILE_NAME);
+    document.getElementById("pane-report").innerHTML      = buildReportHtml(m);
+    LAST = m;
+    ["btnDlReport","btnDlSharding","btnDlAll","btnDlCurrent"].forEach(id=>document.getElementById(id).disabled=false);
+    const hasFail = m.checks.some(c=>c.sev==="fail");
+    const hasWarn = m.checks.some(c=>c.sev==="warn");
+    chip.hidden = false;
+    if (hasFail){ chip.className="status st-fail"; chip.textContent="Нужно исправить"; }
+    else if (hasWarn){ chip.className="status st-warn"; chip.textContent="Есть замечания"; }
+    else { chip.className="status st-ok"; chip.textContent="Проверки пройдены"; }
+  } catch (e) {
+    invalidateResult();
+    errBox.hidden = false; errBox.textContent = "Ошибка профиля: " + e.message;
+    chip.hidden = true;
+  }
+}
+document.getElementById("btnCalc").onclick = doCalc;
+document.getElementById("tabs").addEventListener("click", ev=>{
+  const t = ev.target.closest(".tab"); if (!t) return;
+  document.querySelectorAll(".tab").forEach(x=>{x.classList.toggle("active", x===t);x.setAttribute("aria-pressed",String(x===t));});
+  currentTab=t.dataset.tab;updateTab();
+  ["report","sharding","resilience","undertow","jvm"].forEach(k=>{
+    document.getElementById("pane-"+k).hidden = (k!==t.dataset.tab);
+  });
+});
+document.getElementById("btnImport").onclick = ()=>document.getElementById("fileIn").click();
+document.getElementById("fileIn").onchange = ev=>{
+  const f = ev.target.files[0]; if (!f) return;
+  PROFILE_NAME = f.name.replace(/\.[^.]+$/,"");
+  invalidateResult();
+  f.text().then(t=>{ document.getElementById("profile").value = t; syncFields(); doCalc(); }).catch(()=>{document.getElementById("errBox").hidden=false;document.getElementById("errBox").textContent="Не удалось прочитать файл. Попробуйте загрузить его ещё раз.";});
+  ev.target.value="";
+};
+document.getElementById("btnExportKv").onclick = ()=>download(PROFILE_NAME+".kv", document.getElementById("profile").value);
+document.getElementById("btnDlReport").onclick = ()=>{
+  if (!LAST) return;
+  const md = buildReportMarkdown(LAST);
+  download(PROFILE_NAME+"_report.md", md);
+};
+document.getElementById("btnDlSharding").onclick = ()=>{
+  if (LAST) download(PROFILE_NAME+"_sharding-properties.generated.yml", document.getElementById("pane-sharding").textContent);
+};
+
+document.getElementById("btnDlAll").onclick = ()=>{
+  if (!LAST) return;
+  document.getElementById("btnDlReport").onclick();
+  for (const [pane,file] of [["sharding","sharding-properties.generated.yml"],["resilience","resilience4j.generated.yml"],["undertow","undertow.generated.yml"],["jvm","jvm-launch.generated.sh"]])
+    download(PROFILE_NAME+"_"+file,document.getElementById("pane-"+pane).textContent);
+};
+document.getElementById("btnDlCurrent").onclick=()=>{
+ if(!LAST)return;
+ if(currentTab==="report")document.getElementById("btnDlReport").onclick();
+ else download(PROFILE_NAME+"_"+tabInfo[currentTab][2],document.getElementById("pane-"+currentTab).textContent);
+};
+syncFields();updateTab();doCalc();
+</script>
+</body>
+</html>

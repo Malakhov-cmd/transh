@@ -1,0 +1,6 @@
+{
+  "downloadAllHandler": "undefined",
+  "staleYamlAfterError": true,
+  "lastStillPresent": true,
+  "error": "Ошибка профиля: Не число: N=oops"
+}

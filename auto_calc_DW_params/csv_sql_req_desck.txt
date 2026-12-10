@@ -1,0 +1,154 @@
+Привет!
+
+Можешь, плиз, по возможности пропустить эти скрипты через ПРОМ-среду? (потом еще они будет по результатам)
+Тут парсится json, поэтому, если тяжело, то до 14 дней снижаем период
+
+
+SELECT count(*),
+       min(dtstart), max(dtstart)
+FROM comm.paramslog_v30
+WHERE sprocname = 'ui.run_ui_command'
+  AND dtstart >= now() - interval '28 days';
+
+
+WITH ui AS (
+  SELECT p.dtstart,
+         extract(epoch FROM (p.dtend - p.dtstart)) AS dur_s,
+         p.nuserid, p.nerrorstatus,
+         (SELECT e->>'value' FROM jsonb_array_elements(p.jparams->'params'->'param') e
+           WHERE e->>'name' = 'sCommand' LIMIT 1) AS scommand
+  FROM comm.paramslog_v30 p
+  WHERE p.sprocname = 'ui.run_ui_command'
+    AND p.dtstart >= now() - interval '28 days'
+)
+SELECT dtstart::date                    AS day,
+       extract(hour FROM dtstart)::int  AS h24,
+       scommand,
+       count(*)                                              AS calls,
+       round(count(*) / 3600.0, 2)                           AS avg_rps_hour,
+       round(sum(dur_s) / 3600.0, 3)                         AS est_concurrency,
+       round(avg(dur_s) * 1000)                              AS avg_ms,
+       round(percentile_cont(0.95) WITHIN GROUP (ORDER BY dur_s) * 1000) AS p95_ms,
+       round(max(dur_s) * 1000)                              AS max_ms,
+       round(100.0 * count(*) FILTER (WHERE nerrorstatus) / count(*), 2) AS err_pct,
+       count(DISTINCT nuserid)                               AS users
+FROM ui
+WHERE scommand IN ('getDashBoardData', 'getUserProfile')
+GROUP BY 1, 2, 3
+ORDER BY 1, 2, 3;
+
+codeName
+
+ 
+17:59
+Пересланное сообщение
+Автор: Артем Пилипчук
+ WITH ui AS (
+       SELECT p.dtstart,
+              extract(epoch FROM (p.dtend - p.dtstart)) AS dur_s,
+              p.nuserid, p.nerrorstatus,
+              jsonb_path_query_first(p.jparams,
+                  '$.params.param[*] ? (@.name == "sCommand") .value') #>> '{}' AS scommand
+       FROM comm.paramslog_v30 p
+       WHERE p.sprocname = 'ui.run_ui_command'
+         AND p.dtstart >= LOCALTIMESTAMP - interval '28 days'
+         AND (p.jparams->'params'->'param' @> '[{"name":"sCommand","value":"getDashBoardData"}]'::jsonb
+           OR p.jparams->'params'->'param' @> '[{"name":"sCommand","value":"getUserProfile"}]'::jsonb)
+     )
+     SELECT dtstart::date                    AS day,
+            extract(hour FROM dtstart)::int  AS h24,
+            scommand,
+            count(*)                                              AS calls,
+            round(count(*) / 3600.0, 2)                           AS avg_rps_hour,
+            round(sum(dur_s) / 3600.0, 3)                         AS est_concurrency,
+            round(avg(dur_s) * 1000)                              AS avg_ms,
+            round(percentile_cont(0.95) WITHIN GROUP (ORDER BY dur_s) * 1000) AS p95_ms,
+            round(max(dur_s) * 1000)                              AS max_ms,
+            round(100.0 * count(*) FILTER (WHERE nerrorstatus) / count(*), 2) AS err_pct,
+            count(DISTINCT nuserid)                               AS users
+     FROM ui
+     GROUP BY 1, 2, 3
+     ORDER BY 1, 2, 3;
+ 
+17:59
+Пересланное сообщение
+Автор: Владислав Прокопенко
+Еще пару запросов, более точнный rps из поминутного окна
+Я только не уверен с парсингом json
+Что думаешь?
+
+-- 1) секундные пики getDashBoardData в окне
+WITH ui AS (
+  SELECT p.dtstart, p.dtend, p.nuserid,
+         jsonb_path_query_first(p.jparams,
+           '$.params.param[*] ? (@.name == "sCommand") .value') #>> '{}' AS scommand
+  FROM comm.paramslog_v30 p
+  WHERE p.sprocname = 'ui.run_ui_command'
+    AND p.dtstart >= TIMESTAMP '2026-11-23 08:55'
+    AND p.dtstart <  TIMESTAMP '2026-11-23 11:00'
+)
+SELECT percentile_cont(ARRAY[0.5,0.95,0.99,1]) WITHIN GROUP (ORDER BY c) AS rps_per_sec
+FROM (SELECT count(*) c FROM ui WHERE scommand = 'getDashBoardData'
+      GROUP BY date_trunc('second', dtstart)) s;
+
+-- 2) число одновременных запросов (все команды), поминутно
+WITH ui AS (
+  SELECT p.dtstart, p.dtend, p.nuserid,
+         jsonb_path_query_first(p.jparams,
+           '$.params.param[*] ? (@.name == "sCommand") .value') #>> '{}' AS scommand
+  FROM comm.paramslog_v30 p
+  WHERE p.sprocname = 'ui.run_ui_command'
+    AND p.dtstart >= TIMESTAMP '2026-11-23 08:55'
+    AND p.dtstart <  TIMESTAMP '2026-11-23 11:00'
+),
+ev AS (SELECT dtstart AS t, 1 AS d FROM ui UNION ALL SELECT dtend, -1 FROM ui),
+run AS (SELECT t, sum(d) OVER (ORDER BY t, d ROWS UNBOUNDED PRECEDING) AS inflight FROM ev)
+SELECT date_trunc('minute', t) AS m, max(inflight) AS max_inflight, round(avg(inflight)) AS avg_inflight
+FROM run GROUP BY 1 ORDER BY 1;
+ 
+17:59
+Пересланное сообщение
+Автор: Артем Пилипчук
+ WITH gbd AS (
+         SELECT date_trunc('second', p.dtstart) AS dtsecond
+         FROM comm.paramslog_v30 p
+         WHERE p.sprocname = 'ui.run_ui_command'
+           AND p.dtstart >= TIMESTAMP '2026-11-23 08:55'
+           AND p.dtstart <  TIMESTAMP '2026-11-23 11:00'
+           AND p.jparams @> '{"params":{"param":[{"name":"sCommand","value":"getDashBoardData"}]}}'
+     ),
+     per_sec AS (SELECT count(*) AS n_calls FROM gbd GROUP BY dtsecond)
+     SELECT percentile_cont(ARRAY[0.5, 0.95, 0.99, 1]) WITHIN GROUP (ORDER BY n_calls) AS rps_per_sec,
+            count(*)     AS n_busy_seconds,
+            sum(n_calls) AS n_calls
+     FROM per_sec;
+ 
+17:59
+Пересланное сообщение
+Автор: Артем Пилипчук
+WITH ui AS (
+         SELECT p.dtstart, p.dtend
+         FROM comm.paramslog_v30 p
+         WHERE p.sprocname = 'ui.run_ui_command'
+           AND p.dtstart >= TIMESTAMP '2026-11-23 08:55'
+           AND p.dtstart <  TIMESTAMP '2026-11-23 11:00'
+     ),
+     ev AS (
+         SELECT dtstart AS t,  1 AS d FROM ui
+         UNION ALL
+         SELECT dtend   AS t, -1 AS d FROM ui
+     ),
+     lvl AS (
+         SELECT t, d, sum(d) OVER (ORDER BY t, d DESC ROWS UNBOUNDED PRECEDING) AS n_inflight FROM ev
+     ),
+     seg AS (
+         SELECT t, n_inflight, lead(t) OVER (ORDER BY t) - t AS dur FROM lvl
+     )
+     SELECT date_trunc('minute', t) AS dtminute,
+            max(n_inflight)         AS n_max_inflight,
+            round(sum(n_inflight * extract(epoch FROM dur))
+                  / nullif(sum(extract(epoch FROM dur)), 0), 2) AS f_avg_inflight
+     FROM seg
+     WHERE dur IS NOT NULL
+     GROUP BY 1
+     ORDER BY 1;

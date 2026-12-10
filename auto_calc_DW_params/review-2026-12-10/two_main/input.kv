@@ -1,0 +1,76 @@
+# ============================================================================
+# ПРОФИЛЬ СТЕНДА — заполняет DevOps / админ персонал
+#
+# Здесь ТОЛЬКО то, что известно эксплуатации: мощность, лимиты от DBA,
+# наблюдаемая нагрузка и топология БД.
+#
+# ВСЕ таймауты, резервы и константы потоков (statement timeout, idle/lifetime,
+# connection timeout, leak-detection, bulkhead/worker-резервы, minIdle)
+# движок рассчитывает сам — это «политика платформы», зашита в dw_calc.sh
+# и меняется только по согласованию с Java-командой.
+# ============================================================================
+
+# --- 1. Мощность стенда и флот ---------------------------------------------
+N=6              # инстансов DW за балансировщиком
+CPU=4            # vCPU одного инстанса
+RAM_GB=16        # ОЗУ одного инстанса, ГБ
+
+# --- 2. Лимиты от DBA (enforced rolconnlimit ролей) ------------------------
+L_user=380       # единый лимит ПОЛЬЗОВАТЕЛЬСКОЙ роли на каждом инстансе PG
+P_pg=500         # планировочный общий бюджет сессий на инстанс («исходя из 500»)
+# L_sys=         # лимит роли TASK_QUEUE (фоновые задачи); если не выделен — оставьте закомментированным
+
+# --- 3. Наблюдаемая нагрузка (замеры ПРОМ: comm.paramslog_v30 / ui.run_ui_command) -----
+# Пик одновременности: поминутный sweep 23.11.2026 08:55-11:00 (понедельник —
+# стабильно худший день недели по статистике за 28 дней). Пик держит меташард (ЦС).
+A_peak=156       # максимум одновременных UI-запросов на инстансе меташарда в окне замера
+LB_SKEW=2        # страховка на невидимые в UI-замере каналы (SOM/broadcast/TASK_QUEUE)
+                 # и рост нагрузки; сам перекос LB уже включён в измеренный пик
+# Максимальная длительность легитимного запроса: getDashBoardData max=179969ms за 28 дней
+# (30.10–27.11) при err=0.00% — таймауты эти вызовы не рвали (базовый statement_timeout
+# в сессии не ставится, см. WARN движка).
+A_HOLD_MAX_MS=180000   # измеренный максимум холда; поднимает leakDetection сверх конфига
+
+# --- 4. Окружения: класс main|value|document; ровно одно isMeta=true -------
+# Внимание: документ-окружение сейчас физически на инстансе меты (тот же host:port) —
+# после миграции на S3 здесь поменяется только url этого окружения.
+# Источник истины по окружениям — таблицы БД: rm.tenvironment (nenvironmenttypeid:
+# 1=Среда подготовки данных=PREVIEW, 2=Промышленная=TARGET; sdbserver/sdbname);
+# id окружений в YAML локальные для конфига, соответствие — по типу среды и серверу.
+env_4_url=jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator
+env_4_class=main
+env_4_isMeta=true
+
+env_5_url=jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator
+env_5_class=value
+env_5_isMeta=false
+
+env_6_url=jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator
+env_6_class=document
+env_6_isMeta=false
+
+# --- 5. Топология шардов: какое окружение обслуживает TARGET/PREVIEW/DOCUMENT
+# ВАЖНО: приложение читает маппинг ТОЛЬКО отсюда (sharding-properties.yml), таблицы БД
+# оно не запрашивает. Таблицы — исходный реестр платформы; заполнять по фактическим данным:
+#   tool.tshards    — реестр шардов (stype: meta / files / user_data)
+#   tool.tshardenv  — связка nshardid -> nenvid
+#   rm.tenvironment — тип среды (nenvironmenttypeid: 1=PREVIEW/подготовка, 2=TARGET/пром.)
+# Документ-связь (shard_<n>_document_env) отдельным типом среды в БД не помечена —
+# определяется по файловому шард (stype='files').
+# Сверка перед выпуском — один SELECT на ПРОМ-БД (если консоль отвергает JOIN —
+# три плоских запроса к этим же таблицам по отдельности):
+#   SELECT s.nshardid, s.sshardname, s.stype, e.nid, e.sname,
+#          e.nenvironmenttypeid, e.sdbserver, e.sdbname
+#   FROM tool.tshards s
+#   JOIN tool.tshardenv se ON se.nshardid = s.nshardid
+#   JOIN rm.tenvironment e ON e.nid = se.nenvid
+#   ORDER BY s.nshardid, e.nenvironmenttypeid;
+shard_1_target_env=4
+shard_1_preview_env=5
+shard_2_target_env=5
+shard_2_preview_env=4
+shard_3_target_env=4
+shard_3_preview_env=4
+shard_4_document_env=6
+
+shard_1_isMain=true

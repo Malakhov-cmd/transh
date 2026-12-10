@@ -1,0 +1,16 @@
+# Одновременные запросы на весь флот, не RPS. CPU/RAM на один DW.
+N=2
+CPU=8
+RAM_GB=24
+A_peak=300
+# Сценарный бюджет: PG выделен DW, USER-роли разрешено 500.
+P_pg=500
+L_user=500
+# Лимит фоновой роли отдельно не сообщён.
+L_sys=-
+env_1_url=jdbc:postgresql://meta-db.example:5432/navigator
+env_1_class=main
+env_1_isMeta=true
+shard_1_target_env=1
+shard_1_preview_env=1
+shard_1_isMain=true

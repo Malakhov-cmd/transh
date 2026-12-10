@@ -1,0 +1,845 @@
+[
+  {
+    "name": "prod",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 720,
+          "perInstUser": 120,
+          "nominalAll": 780,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "dev_1cpu_2gb",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "1g",
+        "256m",
+        "128m"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 120,
+          "perInstUser": 120,
+          "nominalAll": 130,
+          "statEst": 13
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 90,
+          "perInstUser": 90,
+          "nominalAll": 100,
+          "statEst": 13
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "dev_2cpu_4gb",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "2.5g",
+        "256m",
+        "256m"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 120,
+          "perInstUser": 120,
+          "nominalAll": 130,
+          "statEst": 13
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 90,
+          "perInstUser": 90,
+          "nominalAll": 100,
+          "statEst": 13
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "large_16cpu_64gb",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "31g",
+        "512m",
+        "2g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 720,
+          "perInstUser": 120,
+          "nominalAll": 780,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "fleet_12",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 1440,
+          "perInstUser": 120,
+          "nominalAll": 1560,
+          "statEst": 348
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 1080,
+          "perInstUser": 90,
+          "nominalAll": 1200,
+          "statEst": 348
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "high_load",
+    "bashRC": 3,
+    "bashError": "Проверок с FAIL: 2 — конфиг не выпускать, см. report.generated.md",
+    "js": {
+      "status": "FAIL",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 720,
+          "perInstUser": 120,
+          "nominalAll": 780,
+          "statEst": 618
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 618
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "zero_db_budget",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 720,
+          "perInstUser": 120,
+          "nominalAll": 780,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "zero_sys_limit",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 720,
+          "perInstUser": 120,
+          "nominalAll": 780,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "zero_skew",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 720,
+          "perInstUser": 120,
+          "nominalAll": 780,
+          "statEst": 18
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 18
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "different_db_same_server",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/documents",
+          "classes": "document",
+          "nominalUser": 180,
+          "perInstUser": 30,
+          "nominalAll": 180,
+          "statEst": 330
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "different_options_same_db",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator?ApplicationName=doc",
+          "classes": "document",
+          "nominalUser": 180,
+          "perInstUser": 30,
+          "nominalAll": 180,
+          "statEst": 330
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "missing_env",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 720,
+          "perInstUser": 120,
+          "nominalAll": 780,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "two_main",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 720,
+          "perInstUser": 120,
+          "nominalAll": 780,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        }
+      ],
+      "mainCount": 2
+    }
+  },
+  {
+    "name": "no_main",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 720,
+          "perInstUser": 120,
+          "nominalAll": 780,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        }
+      ],
+      "mainCount": 0
+    }
+  },
+  {
+    "name": "zero_pool",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        0,
+        90,
+        30
+      ],
+      "bulkhead": 120,
+      "worker": 166,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 180,
+          "perInstUser": 30,
+          "nominalAll": 240,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "idle_above_max",
+    "bashRC": 3,
+    "bashError": "Проверок с FAIL: 2 — конфиг не выпускать, см. report.generated.md",
+    "js": {
+      "status": "FAIL",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 720,
+          "perInstUser": 120,
+          "nominalAll": 780,
+          "statEst": 912
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 912
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "short_connection_timeout",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 720,
+          "perInstUser": 120,
+          "nominalAll": 780,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "fractional_pool",
+    "bashRC": 2,
+    "bashError": "ERROR: ключ 'class_main_user' должен быть целым неотрицательным числом, получено: '1.5'",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        1.5,
+        90,
+        30
+      ],
+      "bulkhead": 121.5,
+      "worker": 167.5,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 189,
+          "perInstUser": 31.5,
+          "nominalAll": 249,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "exponent_n",
+    "bashRC": 2,
+    "bashError": "ERROR: ключ 'N' должен быть целым неотрицательным числом, получено: '6e0'",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 720,
+          "perInstUser": 120,
+          "nominalAll": 780,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "leading_zero_n",
+    "bashRC": 0,
+    "bashError": "/Users/malakhov/work/auto_calc_DW_params/calc/dw_calc.sh: line 271: 08: value too great for base (error token is \"08\")\n/Users/malakhov/work/auto_calc_DW_params/calc/dw_calc.sh: line 275: 08: value too great for base (error token is \"08\")",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 960,
+          "perInstUser": 120,
+          "nominalAll": 1040,
+          "statEst": 336
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 720,
+          "perInstUser": 90,
+          "nominalAll": 800,
+          "statEst": 336
+        }
+      ],
+      "mainCount": 1
+    }
+  },
+  {
+    "name": "empty_n",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "error": "ключ 'N' должен быть >= 1, получено: 0"
+    }
+  },
+  {
+    "name": "typo_key",
+    "bashRC": 0,
+    "bashError": "",
+    "js": {
+      "status": "ACCEPT",
+      "pools": [
+        90,
+        90,
+        30
+      ],
+      "bulkhead": 210,
+      "worker": 256,
+      "jvm": [
+        "10g",
+        "512m",
+        "1g"
+      ],
+      "instances": [
+        {
+          "url": "jdbc:postgresql://meta-db.example.sbrf.ru:5432/navigator",
+          "classes": "main,document",
+          "nominalUser": 720,
+          "perInstUser": 120,
+          "nominalAll": 780,
+          "statEst": 330
+        },
+        {
+          "url": "jdbc:postgresql://value-db.example.sbrf.ru:5432/navigator",
+          "classes": "value",
+          "nominalUser": 540,
+          "perInstUser": 90,
+          "nominalAll": 600,
+          "statEst": 330
+        }
+      ],
+      "mainCount": 1
+    }
+  }
+]

@@ -1,0 +1,17 @@
+# 300 пользователей; 100 одновременных запросов на весь флот.
+# Одна мета-БД отдельно от DW, как в предыдущем сценарии.
+N=3
+CPU=4
+RAM_GB=12
+A_peak=100
+LB_SKEW=2
+P_pg=600
+# L_user неизвестен: движок использует дефолт 380, не подтвержденный клиентом.
+L_sys=-
+A_HOLD_MAX_MS=0
+env_1_url=jdbc:postgresql://meta-db.example:5432/navigator
+env_1_class=main
+env_1_isMeta=true
+shard_1_target_env=1
+shard_1_preview_env=1
+shard_1_isMain=true
