@@ -19,7 +19,7 @@
 # =============================================================================
 set -euo pipefail
 
-VERSION="1.4"
+VERSION="1.13"
 PROGNAME="$(basename "$0")"
 
 die()  { echo "ERROR: $*" >&2; exit 2; }
@@ -53,7 +53,22 @@ PROFILE_NAME="$(basename "$PROFILE")"; PROFILE_NAME="${PROFILE_NAME%.*}"
 # -----------------------------------------------------------------------------
 trim() { local s="$1"; s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; printf '%s' "$s"; }
 
-NUMERIC_KEYS="N CPU RAM_GB L_user P_pg A_peak LB_SKEW A_HOLD_MAX_MS STMT_TIMEOUT_MS STMT_TIMEOUT_CMD_MAX_MS CONN_TIMEOUT_MS IDLE_TIMEOUT_MS MAX_LIFETIME_MS KEEPALIVE_MS INIT_FAIL_MS LEAK_MARGIN_MS SHARD_SIZE_TIMEOUT_S BULKHEAD_BG_RESERVE WORKER_HOT_F WORKER_BH_F MIN_IDLE"
+NUMERIC_KEYS="N CPU RAM_GB L_user P_pg A_peak LOAD_RESERVE_PCT CALL_COMMAND_WORKER_PCT CALL_COMMAND_PEAK LB_SKEW A_HOLD_MAX_MS STMT_TIMEOUT_MS STMT_TIMEOUT_CMD_MAX_MS CONN_TIMEOUT_MS IDLE_TIMEOUT_MS MAX_LIFETIME_MS KEEPALIVE_MS INIT_FAIL_MS LEAK_MARGIN_MS SHARD_SIZE_TIMEOUT_S BULKHEAD_BG_RESERVE WORKER_HOT_F WORKER_BH_F MIN_IDLE"
+CLASS_KEY_RE='^class_(main|value|document)_(user|tq)$'
+ENV_KEY_RE='^env_([1-9][0-9]*)_(url|class|isMeta)$'
+SHARD_KEY_RE='^shard_([1-9][0-9]*)_(target_env|preview_env|document_env|name|isMain)$'
+ENV_FIELD_SEP=$'\037'
+
+# Профиль и встроенные значения определяют расчёт независимо от окружения CLI.
+while IFS= read -r inherited_key; do
+    case " $NUMERIC_KEYS L_sys " in
+        *" $inherited_key "*) unset -v "$inherited_key"; continue ;;
+    esac
+    if [[ "$inherited_key" =~ $CLASS_KEY_RE || "$inherited_key" =~ $ENV_KEY_RE || "$inherited_key" =~ $SHARD_KEY_RE ]]; then
+        unset -v "$inherited_key"
+    fi
+done < <(compgen -e)
+
 validate_uint() {
     local value="$2"
     case "$value" in ''|*[!0-9]*) die "ключ '$1' должен быть целым неотрицательным числом, получено: '$2'" ;; esac
@@ -75,15 +90,16 @@ while IFS= read -r line || [ -n "$line" ]; do
     case " $NUMERIC_KEYS " in
         *" $key "*) validate_uint "$key" "$val" ;;
         *)
-            if [[ "$key" =~ ^class_(main|value|document)_(user|tq)$ ]]; then
+            if [[ "$key" =~ $CLASS_KEY_RE ]]; then
                 validate_uint "$key" "$val"
             elif [ "$key" = L_sys ]; then
                 if [ "$val" = - ]; then L_sys=-; else validate_uint "$key" "$val"; fi
-            elif [[ "$key" =~ ^env_([1-9][0-9]*)_(url|class|isMeta)$ ]] || [[ "$key" =~ ^shard_([1-9][0-9]*)_(target_env|preview_env|document_env|name|isMain)$ ]]; then
+            elif [[ "$key" =~ $ENV_KEY_RE || "$key" =~ $SHARD_KEY_RE ]]; then
                 [ -n "$val" ] || die "пустое значение: $key"
                 case "$key" in
                     *_isMeta|*_isMain) case "$val" in true|false) ;; *) die "$key: ожидается true или false" ;; esac ;;
                     *_class) case "$val" in main|value|document) ;; *) die "$key: неизвестный класс" ;; esac ;;
+                    *_url) [[ "$val" != *"$ENV_FIELD_SEP"* ]] || die "$key: недопустимый управляющий символ в URL" ;;
                     shard_*_env) validate_uint "$key" "$val"; val="${!key}" ;;
                 esac
                 printf -v "$key" '%s' "$val"
@@ -102,7 +118,9 @@ done < "$PROFILE"
 : "${L_user:=380}"                    # enforced rolconnlimit роли USER (единый, задаёт DBA)
 : "${L_sys:=-}"                       # лимит роли TASK_QUEUE; '-' = неизвестен → напоминание
 : "${P_pg:=500}"                      # планировочный бюджет на инстанс PG
-: "${A_peak:=30}"                     # пик одновременных долгих коннектов на env (по логам)
+: "${A_peak:=30}"                     # пик одновременных обращений к одной БД со всех DW
+: "${CALL_COMMAND_WORKER_PCT:=80}"    # доля worker для callCommandJson, 1–100%
+: "${LOAD_RESERVE_PCT:=50}"           # запас к пику нагрузки, проценты
 : "${LB_SKEW:=2}"                     # устаревший ключ: принимается для совместимости, не участвует в расчёте
 : "${A_HOLD_MAX_MS:=0}"               # измеренный макс. холд легитимного запроса, мс (0 = не замеряли)
 : "${STMT_TIMEOUT_MS:=120000}"        # базовый statement_timeout
@@ -114,14 +132,9 @@ done < "$PROFILE"
 : "${INIT_FAIL_MS:=60000}"
 : "${LEAK_MARGIN_MS:=10000}"
 : "${SHARD_SIZE_TIMEOUT_S:=45}"
-: "${BULKHEAD_BG_RESERVE:=30}"        # резерв фоновой нагрузки внутри bulkhead (истор. 210-180)
-: "${WORKER_HOT_F:=76}"               # worker = Σ_hot + 76   (фон + Java API, из письма)
-: "${WORKER_BH_F:=46}"                # worker = bulkhead + 46 (ожидающие коннект + прочее)
 : "${MIN_IDLE:=3}"
 
 # Дефолты классов окружений (тоже политика платформы; ключи class_<c>_user / class_<c>_tq)
-CLASS_DEFAULT_USER_main=90
-CLASS_DEFAULT_USER_value=90
 CLASS_DEFAULT_USER_document=30
 CLASS_DEFAULT_TQ_main=10
 CLASS_DEFAULT_TQ_value=10
@@ -131,10 +144,10 @@ CLASS_DEFAULT_TQ_document=0
 # Арифметика bash при синтаксической ошибке значения молча обрывает тело цикла,
 # set -e не срабатывает, скрипт завершается rc=0 без части проверок. Поэтому все
 # числа обязаны быть проверены до первого использования.
-for k in N CPU RAM_GB L_user P_pg A_peak LB_SKEW A_HOLD_MAX_MS \
+for k in N CPU RAM_GB L_user P_pg A_peak LOAD_RESERVE_PCT CALL_COMMAND_WORKER_PCT LB_SKEW A_HOLD_MAX_MS \
          STMT_TIMEOUT_MS STMT_TIMEOUT_CMD_MAX_MS CONN_TIMEOUT_MS IDLE_TIMEOUT_MS \
          MAX_LIFETIME_MS KEEPALIVE_MS INIT_FAIL_MS LEAK_MARGIN_MS SHARD_SIZE_TIMEOUT_S \
-         BULKHEAD_BG_RESERVE WORKER_HOT_F WORKER_BH_F MIN_IDLE; do
+         MIN_IDLE; do
     validate_uint "$k" "${!k}"
 done
 for k in $KEY_LIST; do
@@ -143,6 +156,13 @@ done
 [ "$L_sys" = "-" ] || validate_uint L_sys "$L_sys"
 [ "$N"   -ge 1 ] || die "ключ 'N' должен быть >= 1, получено: '$N'"
 [ "$CPU" -ge 1 ] || die "ключ 'CPU' должен быть >= 1, получено: '$CPU'"
+
+[ "$LOAD_RESERVE_PCT" -ge 50 ] || die "LOAD_RESERVE_PCT должен быть >= 50"
+[ "$CALL_COMMAND_WORKER_PCT" -ge 1 ] && [ "$CALL_COMMAND_WORKER_PCT" -le 100 ] || die "CALL_COMMAND_WORKER_PCT должен быть от 1 до 100"
+AUTO_POOL_MIN="$MIN_IDLE"
+if [ "$AUTO_POOL_MIN" -lt 1 ]; then AUTO_POOL_MIN=1; fi
+CLASS_DEFAULT_USER_main="$AUTO_POOL_MIN"
+CLASS_DEFAULT_USER_value="$AUTO_POOL_MIN"
 
 [ "$LB_SKEW" -ge 1 ] || die "LB_SKEW должен быть >= 1"
 [ "$CONN_TIMEOUT_MS" -ge 250 ] || die "CONN_TIMEOUT_MS должен быть >= 250"
@@ -180,20 +200,29 @@ shard_is_main() {
     if [ "$total" -gt 0 ] && [ "$meta_hits" -eq "$total" ]; then echo true; else echo false; fi
 }
 
-# A_peak — одновременные обращения на весь флот, а не RPS.
-# Фиксированный запас 50%; целочисленное округление только после деления на N.
-LOAD_TARGET=$(( (A_peak * 3 + 1) / 2 ))
-LOAD_PER_DW=$(( (A_peak * 3 + 2 * N - 1) / (2 * N) ))
+# Keep all products (including the 11/10 reserve) exact in both Bash and JS.
+CALC_LIMIT=818836295885544
+safe_product() {
+    [ "$2" -eq 0 ] || [ "$1" -le "$((CALC_LIMIT / $2))" ] || die "расчёт превышает безопасный числовой диапазон"
+}
+# A_peak is the concurrency toward one DB, summed across all DW.
+LOAD_PERCENT=$((100 + LOAD_RESERVE_PCT))
+safe_product "$A_peak" "$LOAD_PERCENT"
+LOAD_TARGET=$(( (A_peak * LOAD_PERCENT + 99) / 100 ))
+LOAD_PER_DW=$(( (LOAD_TARGET + N - 1) / N ))
 [ "$LOAD_PER_DW" -le 2147483647 ] || die "расчётный USER-пул превышает 2147483647"
 
 # Explicit class overrides remain exact; insufficient capacity is a FAIL below.
-pool_user_for_class() {
+base_user_for_class() {
     eval "local v=\"\${class_${1}_user:-}\""
-    if [ -z "$v" ]; then
-        eval "v=\$CLASS_DEFAULT_USER_${1}"
-        if [ "$1" != document ] && [ "$LOAD_PER_DW" -gt "$v" ]; then v="$LOAD_PER_DW"; fi
-    fi
-    [ -n "$v" ] || die "нет дефолта пула для класса '$1' (задайте class_${1}_user=...)"
+    [ -n "$v" ] || eval "v=\$CLASS_DEFAULT_USER_${1}"
+    printf '%s' "$v"
+}
+pool_user_for_class() {
+    local v override
+    v="$(base_user_for_class "$1")"
+    eval "override=\"\${class_${1}_user:-}\""
+    if [ -z "$override" ] && [ "$1" != document ] && [ "$LOAD_PER_DW" -gt "$v" ]; then v="$LOAD_PER_DW"; fi
     printf '%s' "$v"
 }
 pool_tq_for_class() {
@@ -204,10 +233,9 @@ pool_tq_for_class() {
 }
 
 META_URL=""
-HOT_USER_SUM=0      # Σ USER-пулов «горячих» классов (не document) — основа worker/bulkhead
 ALL_USER_SUM=0
 ALL_TQ_SUM=0
-ENV_TABLE=""        # строки "id|url|class|isMeta|user|tq" через \n
+ENV_TABLE=""
 
 for id in $ENV_IDS; do
     url="$(get_env_prop "$id" url "")"
@@ -219,10 +247,9 @@ for id in $ENV_IDS; do
     t="$(pool_tq_for_class "$cls")"
     [ "$u" -ge 1 ] || die "USER maxPoolSize должен быть >= 1"
     [ "$MIN_IDLE" -le "$u" ] || die "MIN_IDLE превышает USER maxPoolSize"
-    ENV_TABLE="${ENV_TABLE}${id}|${url}|${cls}|${ismeta}|${u}|${t}|$(yaml_name "$url")\n"
+    ENV_TABLE+="${id}${ENV_FIELD_SEP}${url}${ENV_FIELD_SEP}${cls}${ENV_FIELD_SEP}${u}${ENV_FIELD_SEP}${t}"$'\n'
     ALL_USER_SUM=$((ALL_USER_SUM + u))
     ALL_TQ_SUM=$((ALL_TQ_SUM + t))
-    if [ "$cls" != "document" ]; then HOT_USER_SUM=$((HOT_USER_SUM + u)); fi
     if [ "$ismeta" = "true" ]; then
         [ -z "$META_URL" ] || die "более одного окружения помечено isMeta=true"
         META_URL="$url"
@@ -253,31 +280,22 @@ fi
 # -----------------------------------------------------------------------------
 # 3. Формулы
 # -----------------------------------------------------------------------------
-# Keep all products (including the 11/10 reserve) exact in both Bash and JS.
-CALC_LIMIT=818836295885544
-safe_product() {
-    [ "$2" -eq 0 ] || [ "$1" -le "$((CALC_LIMIT / $2))" ] || die "расчёт превышает безопасный числовой диапазон"
-}
 safe_product "$((ALL_USER_SUM + ALL_TQ_SUM))" "$N"
 safe_product "$N" "$MIN_IDLE"
-TABLE_IO=0; TABLE_WORKER=0
-case "$CPU" in
-    1)  TABLE_IO=2;  TABLE_WORKER=32 ;;
-    2)  TABLE_IO=4;  TABLE_WORKER=64 ;;
-    4)  TABLE_IO=8;  TABLE_WORKER=128 ;;
-    8)  TABLE_IO=16; TABLE_WORKER=256 ;;
-    16) TABLE_IO=32; TABLE_WORKER=256 ;;
-    *)  TABLE_IO=$((2 * CPU)); TABLE_WORKER=$(( 32 * CPU )); [ "$TABLE_WORKER" -gt 256 ] && TABLE_WORKER=256
-        warn "CPU=$CPU отсутствует в таблице UNDERTOW_SETUP §1.1 — рассчитано по правилу io=2×CPU, worker=min(32×CPU;256)" ;;
-esac
-
-BULKHEAD=$((HOT_USER_SUM + BULKHEAD_BG_RESERVE))
-WORKER_MIN_HOT=$((HOT_USER_SUM + WORKER_HOT_F))          # 90+90+76 историческая развязка
-WORKER_MIN_BH=$((BULKHEAD + WORKER_BH_F))                # 210+46  вторая развязка
-WORKER=$((TABLE_WORKER))
-[ "$WORKER_MIN_HOT" -gt "$WORKER" ] && WORKER=$WORKER_MIN_HOT
-[ "$WORKER_MIN_BH"  -gt "$WORKER" ] && WORKER=$WORKER_MIN_BH
 IO=$((2 * CPU))
+TABLE_WORKER=$((32 * CPU))
+[ "$TABLE_WORKER" -le 256 ] || TABLE_WORKER=256
+WORKER=$((2 * TABLE_WORKER))
+[ "$WORKER" -le 256 ] || WORKER=256
+BULKHEAD=$((WORKER * CALL_COMMAND_WORKER_PCT / 100))
+[ "$BULKHEAD" -ge 1 ] || BULKHEAD=1
+
+# Для проверки допуска берём сценарий пика к одной БД.
+BASE_CALLS_PER_DW=$(( (A_peak + N - 1) / N ))
+WORKER_REQUIRED=$LOAD_PER_DW
+if [ "$LOAD_PER_DW" -gt 1 ]; then
+    WORKER_REQUIRED=$(( (LOAD_PER_DW * 100 + CALL_COMMAND_WORKER_PCT - 1) / CALL_COMMAND_WORKER_PCT ))
+fi
 
 # JVM пресет по RAM (UNDERTOW_SETUP §2.1) — нотация как в таблице документа
 case "$RAM_GB" in
@@ -316,36 +334,37 @@ r_add "# Отчёт расчёта DW-параметров (dw_calc.sh v${VERSIO
 r_add ""
 r_add "Профиль: \`$PROFILE_NAME\`; N=${N} инстансов, CPU=${CPU}, RAM=${RAM_GB} ГБ"
 r_add ""
-r_add "A_peak=${A_peak}: одновременные запросы на весь флот; запас 50%; потребность на DW = ceil(${A_peak}×1.5/${N}) = ${LOAD_PER_DW}. Автопул main/value = max(90; ${LOAD_PER_DW})."
+r_add "A_peak=${A_peak}: пик запросов к одной БД со всех DW, запас ${LOAD_RESERVE_PCT}%. Потребность на DW = ceil(${A_peak}×${LOAD_PERCENT}%/${N}) = ${LOAD_PER_DW}. Автопул main/value = max(${AUTO_POOL_MIN}, ${LOAD_PER_DW})."
 r_add "Распределение предполагается равномерным по N работающим DW. Проверка CPU, времени ответа и отказа узла требует отдельного НТ."
-case " $KEY_LIST " in *" LB_SKEW "*) check_warn "LB_SKEW устарел и не применяется: используется единый запас нагрузки ×1.5" ;; esac
+case " $KEY_LIST " in *" LB_SKEW "*) check_warn "LB_SKEW устарел и не применяется: используется LOAD_RESERVE_PCT=${LOAD_RESERVE_PCT}%" ;; esac
 for id in $ENV_IDS; do
     cls="$(get_env_prop "$id" class value)"
     [ "$cls" != document ] || continue
     u="$(pool_user_for_class "$cls")"
     if [ "$u" -lt "$LOAD_PER_DW" ]; then
-        check_fail "env_${id}: USER-пул ${u} меньше требуемого ${LOAD_PER_DW} на DW (запас 50%); увеличьте пул или число DW"
+        check_fail "env_${id}: USER-пул ${u} меньше требуемого ${LOAD_PER_DW} на DW (запас ${LOAD_RESERVE_PCT}%); увеличьте пул или число DW"
     else
         check_ok "env_${id}: USER-пул ${u} ≥ потребность ${LOAD_PER_DW} на DW"
     fi
 done
 r_add ""
 
-# Агрегация по url: user_sum, tq_sum, hot_user_sum, minidle_user_sum
-AGG="$(printf '%b' "$ENV_TABLE" | awk -F'|' '
+# Агрегация по url: суммы размеров USER и TQ, число USER-пулов и классы.
+AGG="$(printf '%s' "$ENV_TABLE" | awk -F "$ENV_FIELD_SEP" -v sep="$ENV_FIELD_SEP" '
     {
-        url=$2; user=$5; tq=$6; cls=$3;
+        url=$2; user=$4; tq=$5; cls=$3;
         users[url]+=user; tqs[url]+=tq;
-        if (cls!="document") { hots[url]+=user; hot_seen=1 }
+        user_pools[url]++;
         classes[url]=classes[url] (classes[url]==""?"":",") cls;
     }
-    END { for (u in users) printf "%s|%d|%d|%d|%s\n", u, users[u], tqs[u], hots[u]+0, classes[u]; }' | sort)"
+    END { for (u in users) printf "%s%s%.0f%s%.0f%s%d%s%s\n", u, sep, users[u], sep, tqs[u], sep, user_pools[u], sep, classes[u]; }' | sort)"
 
-while IFS='|' read -r g_url g_user g_tq g_hot g_cls; do
+while IFS="$ENV_FIELD_SEP" read -r g_url g_user g_tq g_user_pools g_cls; do
     [ -n "$g_url" ] || continue
     nominal_user=$((g_user * N))
-    nominal_all=$(((g_user + g_tq) * N))
-    stat_est=$((LOAD_TARGET + N * MIN_IDLE))
+    nominal_tq=$((g_tq * N))
+    nominal_all=$((nominal_user + nominal_tq))
+    idle_target=$((N * g_user_pools * MIN_IDLE))
 
     r_add ""
     r_add "## Инстанс: \`${g_url}\` (классы: ${g_cls})"
@@ -354,7 +373,8 @@ while IFS='|' read -r g_url g_user g_tq g_hot g_cls; do
     r_add "|---|---|"
     r_add "| Номинал USER-пулов флота | ${nominal_user} (= ${g_user}×${N}) |"
     r_add "| Номинал USER+TQ флота | ${nominal_all} |"
-    r_add "| Статистическая оценка (ceil(A_peak×1.5) + N×minIdle) | ${stat_est} |"
+    r_add "| Номинал TASK_QUEUE флота | ${nominal_tq} |"
+    r_add "| Открытые сессии в резерве (minIdle) | ${idle_target} (= ${N} DW × ${g_user_pools} USER-пулов на DW × minIdle ${MIN_IDLE}) |"
     r_add ""
 
     if [ "$nominal_user" -le "$L_user" ]; then
@@ -362,16 +382,16 @@ while IFS='|' read -r g_url g_user g_tq g_hot g_cls; do
     else
         deficit=$((nominal_user - L_user))
         req="$(req_with_reserve "$nominal_user")"
-        check_warn "USER: номинал ${nominal_user} > L_user=${L_user} (дефицит ${deficit}). По решению — НЕ блокирует, но требуется уведомить DBA: запросить rolconnlimit ≥ ${req}. Это превышение потолка пулов, а не измеренной нагрузки; статистика ниже не гарантирует соблюдение лимита."
+        check_warn "USER: номинал ${nominal_user} > L_user=${L_user} (дефицит ${deficit}). По решению — НЕ блокирует, но требуется уведомить DBA: запросить rolconnlimit ≥ ${req}. При полном раскрытии пулов подключение может упереться в лимит роли."
     fi
 
-    if [ "$stat_est" -le "$L_user" ]; then
-        check_ok "Статистика: ${stat_est} ≤ L_user=${L_user}"
+    if [ "$LOAD_TARGET" -le "$L_user" ]; then
+        check_ok "Нагрузка USER: требуется ${LOAD_TARGET} с запасом ${LOAD_RESERVE_PCT}% ≤ L_user=${L_user}"
     else
-        check_fail "Статистика: оценка ${stat_est} > L_user=${L_user} — реальный риск упереться в rolconnlimit"
+        check_fail "Нагрузка USER: требуется ${LOAD_TARGET} с запасом ${LOAD_RESERVE_PCT}% > L_user=${L_user}. Лимита пользовательской роли недостаточно."
     fi
 
-    required_all=$((LOAD_TARGET + g_tq * N))
+    required_all=$((LOAD_TARGET + nominal_tq))
     if [ "$required_all" -gt "$P_pg" ]; then
         check_fail "Нагрузка с запасом + TQ: ${required_all} > P_pg=${P_pg}; увеличение числа DW не устраняет дефицит бюджета БД"
     fi
@@ -381,34 +401,50 @@ while IFS='|' read -r g_url g_user g_tq g_hot g_cls; do
         req_all="$(req_with_reserve "$nominal_all")"
         check_warn "Общий бюджет: ${nominal_all} > P_pg=${P_pg}; потолок пулов выше планового бюджета. Согласовать доступный DW бюджет с DBA, ориентир с резервом ≥ ${req_all}"
     fi
+
+    if [ "$nominal_tq" -gt 0 ]; then
+        if [ "$L_sys" = "-" ]; then
+            check_warn "TASK_QUEUE: потолок ${nominal_tq}, лимит L_sys неизвестен. Уточните лимит фоновой роли этой базы у DBA."
+        elif [ "$nominal_tq" -gt "$L_sys" ]; then
+            check_warn "TASK_QUEUE: потолок ${nominal_tq} > L_sys=${L_sys}. Согласуйте лимит фоновой роли этой базы или уменьшите её пул по результатам нагрузочного теста."
+        else
+            check_ok "TASK_QUEUE: потолок ${nominal_tq} ≤ L_sys=${L_sys}"
+        fi
+    fi
 done <<EOF_AGGS
 $AGG
 EOF_AGGS
 
-if [ "$L_sys" = "-" ]; then
-    r_add ""
-    check_warn "L_sys не задан: подтвердите у DBA лимит роли TASK_QUEUE (номинал TQ флота = $((ALL_TQ_SUM * N)))"
-elif [ "$((ALL_TQ_SUM * N))" -gt "$L_sys" ]; then
-    check_warn "TQ: номинал $((ALL_TQ_SUM * N)) > L_sys=${L_sys} — уведомить DBA"
-else
-    check_ok "TQ: номинал $((ALL_TQ_SUM * N)) ≤ L_sys=${L_sys}"
-fi
-
 r_add ""
 r_add "## Пулы, лимитер, потоки"
 r_add ""
-if [ "$BULKHEAD" -ge "$HOT_USER_SUM" ]; then
-    check_ok "bulkhead=${BULKHEAD} ≥ Σ_hot(USER)=${HOT_USER_SUM} (maxWaitDuration=0s → мгновенный 503)"
-else
-    check_fail "bulkhead=${BULKHEAD} < Σ_hot(USER)=${HOT_USER_SUM} — bulkhead обязан покрывать пользовательские слоты"
+check_ok "callCommandJson: maxConcurrentCalls=${BULKHEAD} (${CALL_COMMAND_WORKER_PCT}% от worker=${WORKER}, округление вниз, минимум 1). Разница worker − лимит: $((WORKER - BULKHEAD)); это не гарантированно свободные потоки. maxWaitDuration=0s."
+for legacy_key in BULKHEAD_BG_RESERVE WORKER_BH_F; do
+    case " $KEY_LIST " in
+        *" $legacy_key "*) check_warn "${legacy_key} устарел и не применяется: bulkhead рассчитывается от worker." ;;
+    esac
+done
+case " $KEY_LIST " in
+    *" WORKER_HOT_F "*) check_warn "WORKER_HOT_F устарел и не применяется: worker берётся из пресета DataWeaver." ;;
+esac
+check_ok "Пресет потоков DataWeaver: worker=${WORKER}, io=${IO} для ${CPU} vCPU. Worker = min(2 × ${TABLE_WORKER}, 256) по UNDERTOW_SETUP §1.1."
+case " $KEY_LIST " in
+    *" CALL_COMMAND_PEAK "*) check_warn "CALL_COMMAND_PEAK устарел: для проверки Bulkhead используется пик к одной БД (A_peak)." ;;
+esac
+demand_note="Проверка Bulkhead при пике к одной БД: ${LOAD_PER_DW} вызовов на DW с запасом ${LOAD_RESERVE_PCT}%. При доле ${CALL_COMMAND_WORKER_PCT}% нужно минимум ${WORKER_REQUIRED} worker."
+if [[ "$AGG" == *$'\n'* ]]; then
+    demand_note="${demand_note} Одновременные пики к нескольким БД требуют отдельной проверки."
 fi
-check_ok "worker=${WORKER} (таблица=${TABLE_WORKER}, Σ_hot+фон=${WORKER_MIN_HOT}, bulkhead+прочее=${WORKER_MIN_BH}); io=${IO}"
-if [ "$WORKER" -gt "$TABLE_WORKER" ]; then
-    r_add ""
-    r_add "> **Обоснование отступления от UNDERTOW_SETUP §1.1** (для согласования с Java-командой):"
-    r_add "> DW — особое приложение, обслуживающее почти весь трафик к БД других прикладных приложений;"
-    r_add "> нижняя граница потоков задана ёмкостью пулов и bulkhead: Σ_hot(${HOT_USER_SUM})+фон(+${WORKER_HOT_F}), bulkhead(${BULKHEAD})+прочее(+${WORKER_BH_F})."
-    r_add ""
+if [ "$LOAD_PER_DW" -gt "$BULKHEAD" ]; then
+    required_dw=$(( (LOAD_TARGET + BULKHEAD - 1) / BULKHEAD ))
+    deficit_note="${demand_note} Bulkhead=${BULKHEAD}, дефицит $((LOAD_PER_DW - BULKHEAD)) допусков на DW с запасом. Для этого пика при том же пресете и равномерной нагрузке потребуется минимум ${required_dw} DW."
+    if [ "$BASE_CALLS_PER_DW" -gt "$BULKHEAD" ]; then
+        check_fail "Потоки DW: базовый пик ${BASE_CALLS_PER_DW} вызовов на DW выше лимита Bulkhead=${BULKHEAD}. ${deficit_note}"
+    else
+        check_warn "Потоки DW: базовый пик ${BASE_CALLS_PER_DW} вызовов на DW укладывается в лимит, а надбавка к пику превышает его. ${deficit_note}"
+    fi
+else
+    check_ok "${demand_note} Лимит Bulkhead=${BULKHEAD} покрывает этот сценарий."
 fi
 
 r_add ""
@@ -438,9 +474,21 @@ if [ "$CONN_TIMEOUT_MS" -gt 15000 ]; then
 else
     check_ok "connectionTimeout=${CONN_TIMEOUT_MS}ms — fail-fast"
 fi
-KNOWN_COMPROMISE=$(( (STMT_TIMEOUT_MS + CONN_TIMEOUT_MS) ))
 r_add ""
-r_add "> Известный компромисс (зафиксирован в модели): worst-case запрос = connectionTimeout(${CONN_TIMEOUT_MS}ms) + statement_timeout(${STMT_TIMEOUT_MS}ms) = ${KNOWN_COMPROMISE}ms > таймаута Portal (120s). Отвал по cancel на стороне клиента, коннект остаётся busy до statement_timeout."
+PORTAL_TIMEOUT_MS=120000
+if [ "$STMT_TIMEOUT_MS" -eq 0 ]; then
+    r_add "> Базовый SQL-таймаут задан как 0. По нему нельзя оценить длительность SQL. Проверьте фактический таймаут в сессии БД."
+else
+    timeout_sum=$((CONN_TIMEOUT_MS + STMT_TIMEOUT_MS))
+    if [ "$timeout_sum" -gt "$PORTAL_TIMEOUT_MS" ]; then
+        comparison="превышает ориентир"
+    elif [ "$timeout_sum" -lt "$PORTAL_TIMEOUT_MS" ]; then
+        comparison="ниже ориентира"
+    else
+        comparison="равна ориентиру"
+    fi
+    r_add "> Одно ожидание JDBC и один SQL: ${CONN_TIMEOUT_MS} + ${STMT_TIMEOUT_MS} = ${timeout_sum} мс. Эта сумма ${comparison} Portal (${PORTAL_TIMEOUT_MS} мс). Фактический таймаут SQL и отмену запроса проверьте на стенде."
+fi
 r_add ""
 
 # -----------------------------------------------------------------------------
@@ -448,6 +496,15 @@ r_add ""
 # -----------------------------------------------------------------------------
 if [ -z "$OUTDIR" ]; then OUTDIR="generated/${PROFILE_NAME}"; fi
 mkdir -p "$OUTDIR"
+
+yaml_string() {
+    local value="$1"
+    value="${value//\\/\\\\}"
+    value="${value//\"/\\\"}"
+    value="${value//$'\t'/\\t}"
+    value="${value//$'\r'/\\r}"
+    printf '"%s"' "$value"
+}
 
 emit_sharding() {
     echo "# Сгенерировано dw_calc.sh v${VERSION} из профиля ${PROFILE_NAME} — НЕ редактировать вручную"
@@ -459,37 +516,46 @@ emit_sharding() {
     echo "  base:"
     echo "    statementTimeoutInMilliseconds: ${STMT_TIMEOUT_MS}"
     echo "  environments:"
-    printf '%b' "$ENV_TABLE" | awk -F'|' '{ id=$1; url=$2; cls=$3; meta=$4; user=$5; tq=$6; name=$7;
-        printf "    - nId: %s\n", id;
-        printf "      name: %s (%s)\n", name, cls;
-        printf "      dbUrl: %s\n", url;
-        printf "      dbDriver: org.postgresql.Driver\n";
-        printf "      pools:\n";
-        printf "        USER_REQUESTS:\n";
-        printf "          dbUser: \"<роль USER>\"\n";
-        printf "          dbPassword: \"ENC(<заполните>)\"\n";
-        printf "          maxPoolSize: %s\n", user;
-        printf "          minIdle: %d\n", '"$MIN_IDLE"';
-        printf "          connectionTimeout: %s\n", '"$CONN_TIMEOUT_MS"';
-        printf "          keepAliveTime: %s\n", '"$KEEPALIVE_MS"';
-        printf "          idleTimeout: %s\n", '"$IDLE_TIMEOUT_MS"';
-        printf "          maxLifeTime: %s\n", '"$MAX_LIFETIME_MS"';
-        printf "          leakDetectionThreshold: %s\n", '"$LEAK_THRESHOLD_MS"';
-        printf "          initializationFailTimeout: %s\n", '"$INIT_FAIL_MS"';
-        printf "        TASK_QUEUE:\n";
-        printf "          dbUser: \"<роль TASK_QUEUE>\"\n";
-        printf "          dbPassword: \"ENC(<заполните>)\"\n";
-        printf "          maxPoolSize: %s\n", tq;
-    }'
+    local id url cls user tq sid t p d nm name_key
+    while IFS="$ENV_FIELD_SEP" read -r id url cls user tq; do
+        [ -n "$id" ] || continue
+        cat <<EOF_ENV
+    - nId: ${id}
+      name: $(yaml_string "$(yaml_name "$url") ($cls)")
+      dbUrl: $(yaml_string "$url")
+      dbDriver: org.postgresql.Driver
+      pools:
+        USER_REQUESTS:
+          dbUser: "<роль USER>"
+          dbPassword: "ENC(<заполните>)"
+          maxPoolSize: ${user}
+          minIdle: ${MIN_IDLE}
+          connectionTimeout: ${CONN_TIMEOUT_MS}
+          keepAliveTime: ${KEEPALIVE_MS}
+          idleTimeout: ${IDLE_TIMEOUT_MS}
+          maxLifeTime: ${MAX_LIFETIME_MS}
+          leakDetectionThreshold: ${LEAK_THRESHOLD_MS}
+          initializationFailTimeout: ${INIT_FAIL_MS}
+        TASK_QUEUE:
+          dbUser: "<роль TASK_QUEUE>"
+          dbPassword: "ENC(<заполните>)"
+          maxPoolSize: ${tq}
+EOF_ENV
+    done <<< "$ENV_TABLE"
     echo "  shards:"
+    echo "    # ВНИМАНИЕ: СВЯЗИ ШАРДОВ НИЖЕ — ТЕСТОВЫЙ ПРИМЕР, НЕ ФАКТИЧЕСКИЙ РЕЕСТР БД."
+    echo "    # ПЕРЕД ПРИМЕНЕНИЕМ СВЕРЬТЕ ИХ С ДАННЫМИ POSTGRES (tool.tshards,"
+    echo "    # tool.tshardenv, rm.tenvironment). КАК СВЕРЯТЬ — СПРАВКА КАЛЬКУЛЯТОРА"
+    echo "    # (РАЗДЕЛ «БАЗЫ И СВЯЗИ ШАРДОВ») И ПРИМЕЧАНИЕ К ТОПОЛОГИИ В ПРОФИЛЕ .kv."
     for sid in $SHARD_IDS; do
         t="$(eval "echo \${shard_${sid}_target_env:-0}")"
         p="$(eval "echo \${shard_${sid}_preview_env:-0}")"
         d="$(eval "echo \${shard_${sid}_document_env:-0}")"
-        nm="$(eval "echo \${shard_${sid}_name:-}")"
+        name_key="shard_${sid}_name"
+        nm="${!name_key:-}"
         [ -n "$nm" ] || nm="Шард ${sid}"
         echo "    - nId: $sid"
-        echo "      name: $nm"
+        printf '      name: %s\n' "$(yaml_string "$nm")"
         if [ "$(shard_is_main "$sid")" = "true" ]; then
             echo "      isMain: true #Флаг для определения ЦС"
         fi
@@ -516,9 +582,8 @@ emit_undertow() {
     {
         echo "# Сгенерировано dw_calc.sh v${VERSION} из профиля ${PROFILE_NAME} — НЕ редактировать вручную"
         if [ "$WORKER" -gt "$TABLE_WORKER" ]; then
-            echo "# Отступление от UNDERTOW_SETUP §1.1 (worker=${WORKER} > таблицы ${TABLE_WORKER}) —"
-            echo "# обоснование: DW обслуживает почти весь трафик к БД прикладных приложений;"
-            echo "# worker = max(Σ_hot(${HOT_USER_SUM})+${WORKER_HOT_F}; bulkhead(${BULKHEAD})+${WORKER_BH_F}). Требует согласования с Java-командой."
+            echo "# Отступление для DataWeaver по UNDERTOW_SETUP §1.1: min(2 × ${TABLE_WORKER}, 256) = ${WORKER} worker."
+            echo "# Пресет учитывает большой объём блокирующих запросов с ожиданием БД."
         fi
         echo "server:"
         echo "  undertow:"

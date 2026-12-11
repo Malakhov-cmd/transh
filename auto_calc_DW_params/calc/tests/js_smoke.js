@@ -22,7 +22,7 @@ function assertThrows(fn, label) {
 
 console.log('== prod-пресет ==');
 const m = run(mod.PRESET_PROD);
-m.bulkhead === 210 ? ok('bulkhead=210') : fail('bulkhead=' + m.bulkhead);
+m.bulkhead === 204 ? ok('bulkhead=204') : fail('bulkhead=' + m.bulkhead);
 m.worker === 256 ? ok('worker=256') : fail('worker=' + m.worker);
 m.leak === 190000 ? ok('leakDetection=190000 (измеренный холд 180s + margin)') : fail('leak=' + m.leak);
 m.checks.some(c => c.sev === 'warn' && c.html.includes('де-факто не применяется'))
@@ -31,8 +31,8 @@ m.checks.some(c => c.sev === 'warn' && c.html.includes('де-факто не п�
 const mNoHold = run(mod.PRESET_PROD.replace('A_HOLD_MAX_MS=180000', ''));
 mNoHold.leak === 130000 ? ok('без A_HOLD_MAX_MS leak остаётся 130000 (совместимость)') : fail('leak без замера=' + mNoHold.leak);
 const res = mod.emitResilience(m, 'prod');
-res.includes('instances:') && res.includes('maxConcurrentCalls: 210')
-    ? ok('resilience: уровень instances:, 210') : fail('resilience без instances:/210:\n' + res);
+res.includes('instances:') && res.includes('maxConcurrentCalls: 204')
+    ? ok('resilience: уровень instances:, 204') : fail('resilience без instances:/204:\n' + res);
 
 const pProd = mod.parseProfile(mod.PRESET_PROD);
 const sh = mod.emitSharding(m, 'prod', pProd.vars, pProd.keyList);

@@ -1,12 +1,9 @@
-# Сгенерировано dw_calc.sh v1.4 из профиля input — НЕ редактировать вручную
-# Отступление от UNDERTOW_SETUP §1.1 (worker=301 > таблицы 256) —
-# обоснование: DW обслуживает почти весь трафик к БД прикладных приложений;
-# worker = max(Σ_hot(225)+76; bulkhead(255)+46). Требует согласования с Java-командой.
+# Сгенерировано dw_calc.sh v1.13 из профиля input — НЕ редактировать вручную
 server:
   undertow:
     threads:
       io: 16
-      worker: 301
+      worker: 256
     buffer-size: 16384
     direct-buffers: true
     max-http-post-size: 52428800

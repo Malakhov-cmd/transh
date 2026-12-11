@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Золотой тест: генерация по историческому профилю прода и сверка ключевых чисел,
+# Золотой тест: генерация по пресету ПРОМ и сверка ключевых чисел,
 # плюс негативный профиль broken.kv, который обязан упасть с кодом 3.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -26,8 +26,8 @@ SH="$OUT/prod/sharding-properties.generated.yml"
 
 echo "== Underscore-пресеты (UNDERTOW_SETUP + решения) =="
 assert_contains "$UN" "io: 8"             "io=8 при CPU=4 (фикс исторического io=4)"
-assert_contains "$UN" "worker: 256"       "worker=256 по варианту C (таблица 128 → bottom-up)"
-assert_contains "$RES" "maxConcurrentCalls: 210" "bulkhead=210 (90+90+30)"
+assert_contains "$UN" "worker: 256"       "worker=256 по отдельному пресету DW (2 × 128)"
+assert_contains "$RES" "maxConcurrentCalls: 204" "bulkhead=204 (80% от 256 worker с округлением вниз)"
 assert_contains "$RES" "maxWaitDuration: 0s"     "bulkhead wait=0"
 assert_contains "$RES" "instances:"             "уровень instances: как ждёт resilience4j-spring-boot3"
 assert_contains "$JVM" "-Xms10g -Xmx10g"                     "heap 10g для 16GB (нотация таблицы §2.1)"
@@ -38,7 +38,7 @@ echo "== Структура sharding-properties (эталон Doc/config-yaml) =
 assert_contains "$SH" "pools:"                              "пулы вложены в окружение"
 assert_contains "$SH" "USER_REQUESTS:"                      "пул USER_REQUESTS"
 assert_contains "$SH" "TASK_QUEUE:"                         "пул TASK_QUEUE"
-assert_contains "$SH" "maxPoolSize: 90"                     "классы main/value — 90"
+assert_contains "$SH" "maxPoolSize: 39"                     "автоподбор для main/value даёт 39"
 assert_contains "$SH" "maxPoolSize: 30"                     "класс document — 30"
 assert_contains "$SH" "keepAliveTime: 300000"               "keepAliveTime в USER_REQUESTS"
 assert_contains "$SH" "statementTimeoutInMilliseconds: 120000" "base.statementTimeout внутри sharding:"
@@ -51,16 +51,17 @@ if [ "$MAIN_COUNT" -eq 1 ] && sed -n '/- nId: 3/,/- nId: 4/p' "$SH" | grep -q "i
 else
     echo "  FAIL isMain: найдено $MAIN_COUNT, ожидается ровно 1 на шарде 3"; FAILS=$((FAILS+1))
 fi
-assert_contains "$SH" "name: Шард 3"                        "имя шарда по умолчанию"
+assert_contains "$SH" 'name: "Шард 3"'                      "имя шарда по умолчанию"
 assert_contains "$SH" "DOCUMENT: 6"                         "документ-шард проходит насквозь"
 assert_contains "$SH" "leakDetectionThreshold: 190000"       "leak поднят от измеренного холда 180s (A_HOLD_MAX_MS)"
 assert_not_contains "$UN" "statementTimeoutInMilliseconds"  "undertow не содержит настроек шардирования"
 
-echo "== Отчёт: WARN вместо блокировки, статистика OK =="
-assert_contains "$REP" "дефицит 340"      "номинал меты 720 против L_user=380 → дефицит 340"
+echo "== Отчёт: WARN на потолок, потребность USER проходит =="
+assert_contains "$REP" "дефицит 34)"      "номинал меты и документов 414 против L_user=380 → дефицит 34"
 assert_contains "$REP" "НЕ блокирует"     "превышение L_user — предупреждение, не FAIL"
-assert_contains "$REP" "✅ Статистика"    "статистическая оценка укладывается в лимит"
-assert_contains "$REP" "Обоснование отступления" "автообоснование worker > таблицы"
+assert_contains "$REP" "✅ Нагрузка USER: требуется 234 с запасом 50%"    "потребность USER укладывается в лимит"
+assert_contains "$UN" "Отступление для DataWeaver по UNDERTOW_SETUP" "отступление от общей таблицы оформлено в YAML"
+assert_contains "$REP" "Одновременные пики к нескольким БД требуют отдельной проверки" "граница проверки для многобазового ПРОМ"
 assert_contains "$REP" "TASK_QUEUE"       "напоминание про L_sys"
 assert_contains "$REP" "измеренный холд=180000ms" "WARN об измеренном холде выше конфиг-предела (базовый таймаут не применяется)"
 

@@ -1,4 +1,4 @@
-# Сгенерировано dw_calc.sh v1.3 из профиля candidate — НЕ редактировать вручную
+# Сгенерировано dw_calc.sh v1.8 из профиля candidate — НЕ редактировать вручную
 server:
   undertow:
     threads:

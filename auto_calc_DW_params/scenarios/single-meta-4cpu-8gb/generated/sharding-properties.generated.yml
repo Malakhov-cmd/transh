@@ -1,4 +1,4 @@
-# Сгенерировано dw_calc.sh v1.3 из профиля input — НЕ редактировать вручную
+# Сгенерировано dw_calc.sh v1.13 из профиля input — НЕ редактировать вручную
 # Перед сдачей заполнить: dbUser/dbPassword (ENC(...) или secman) в каждом пуле.
 sharding:
   shardSize:
@@ -8,14 +8,14 @@ sharding:
     statementTimeoutInMilliseconds: 120000
   environments:
     - nId: 1
-      name: meta-db.example:5432 (main)
-      dbUrl: jdbc:postgresql://meta-db.example:5432/navigator
+      name: "meta-db.example:5432 (main)"
+      dbUrl: "jdbc:postgresql://meta-db.example:5432/navigator"
       dbDriver: org.postgresql.Driver
       pools:
         USER_REQUESTS:
           dbUser: "<роль USER>"
           dbPassword: "ENC(<заполните>)"
-          maxPoolSize: 90
+          maxPoolSize: 30
           minIdle: 3
           connectionTimeout: 5000
           keepAliveTime: 300000
@@ -28,8 +28,12 @@ sharding:
           dbPassword: "ENC(<заполните>)"
           maxPoolSize: 10
   shards:
+    # ВНИМАНИЕ: СВЯЗИ ШАРДОВ НИЖЕ — ТЕСТОВЫЙ ПРИМЕР, НЕ ФАКТИЧЕСКИЙ РЕЕСТР БД.
+    # ПЕРЕД ПРИМЕНЕНИЕМ СВЕРЬТЕ ИХ С ДАННЫМИ POSTGRES (tool.tshards,
+    # tool.tshardenv, rm.tenvironment). КАК СВЕРЯТЬ — СПРАВКА КАЛЬКУЛЯТОРА
+    # (РАЗДЕЛ «БАЗЫ И СВЯЗИ ШАРДОВ») И ПРИМЕЧАНИЕ К ТОПОЛОГИИ В ПРОФИЛЕ .kv.
     - nId: 1
-      name: Шард 1
+      name: "Шард 1"
       isMain: true #Флаг для определения ЦС
       env:
         TARGET: 1
